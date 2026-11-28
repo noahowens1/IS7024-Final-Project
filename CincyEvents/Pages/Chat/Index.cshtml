@@ -8,7 +8,7 @@
 
 <h1>@Model.Event.Name chat</h1>
 <div class="mb-3">
-    <label class="form-label" for="chatType">Conversation</label>
+    <label class="form-label chat-label" for="chatType">Conversation</label>
     <select class="form-select" id="chatType" onchange="changeConversation(this.value)">
         <option value="">Event group chat</option>
         @foreach (var participant in Model.Participants)
@@ -28,7 +28,7 @@
 <div id="messages" class="border rounded p-3 mb-3" style="min-height: 260px; max-height: 420px; overflow-y: auto;">
     @foreach (var message in Model.Messages)
     {
-        <p><strong>@(message.Sender.DisplayName ?? message.Sender.Email):</strong> @message.Content <small class="text-muted">(@message.SentAt.ToLocalTime().ToShortTimeString())</small></p>
+        <p><strong>@(message.Sender.DisplayName ?? message.Sender.Email):</strong> @message.Content <small class="chat-timestamp">(@message.SentAt.ToLocalTime().ToShortTimeString())</small></p>
     }
 </div>
 <form id="messageForm" onsubmit="return false;">
@@ -56,6 +56,13 @@
                 .withUrl('/hubs/chat', { withCredentials: true })
                 .withAutomaticReconnect()
                 .build();
+
+            connection.on('EventAccessRevoked', async () => {
+                messages.replaceChildren();
+                chatError.textContent = 'You disconnected from this event.';
+                await connection.stop();
+                window.location.href = '/Discover';
+            });
 
             connection.on('ReceiveMessage', (senderId, senderName, content, sentAt) => {
             const item = document.createElement('p');

@@ -1,24 +1,31 @@
-
+using System.Security.Claims;
+using CincyEvents.Data;
 using CincyEvents.Models;
 using CincyEvents.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace CincyEvents.Pages.Categories
 {
     public class DetailsModel : PageModel
     {
         private readonly EventDiscoveryService _eventService;
+        private readonly ApplicationDbContext _db;
 
         public EventCategory Category { get; private set; } = default!;
 
         public List<ExternalEvent> Events { get; set; } = new();
+        public Dictionary<string, int> ConnectedEventIds { get; private set; } = [];
 
         public string? ErrorMessage { get; set; }
 
-        public DetailsModel(EventDiscoveryService eventService)
+        public DetailsModel(
+            EventDiscoveryService eventService,
+            ApplicationDbContext db)
         {
             _eventService = eventService;
+            _db = db;
         }
 
         public async Task<IActionResult> OnGetAsync(string? id)
@@ -50,6 +57,8 @@ namespace CincyEvents.Pages.Categories
                         && e.StartsAt >= DateTimeOffset.Now)
                     .OrderBy(e => e.StartsAt)
                     .ToList();
+
+                await LoadConnectedEventsAsync();
             }
             catch (Exception)
             {
@@ -58,6 +67,32 @@ namespace CincyEvents.Pages.Categories
             }
 
             return Page();
+        }
+
+        public string EventKey(string source, string externalId) =>
+            $"{source}\u001f{externalId}";
+
+        private async Task LoadConnectedEventsAsync()
+        {
+            if (User.Identity?.IsAuthenticated != true)
+                return;
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            ConnectedEventIds = (await _db.EventParticipants
+                .Where(participant => participant.UserId == userId
+                    && participant.Event.ExternalId != null
+                    && participant.Event.Source != null)
+                .Select(participant => new
+                {
+                    participant.EventId,
+                    participant.Event.Source,
+                    participant.Event.ExternalId
+                })
+                .ToListAsync())
+                .ToDictionary(
+                    item => EventKey(item.Source!, item.ExternalId!),
+                    item => item.EventId,
+                    StringComparer.Ordinal);
         }
     }
 }

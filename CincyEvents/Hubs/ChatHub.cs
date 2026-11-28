@@ -12,8 +12,12 @@ public class ChatHub(ApplicationDbContext db) : Hub
 {
     public async Task JoinEventChat(int eventId)
     {
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new HubException("You must be signed in.");
+
         await EnsureParticipant(eventId);
         await Groups.AddToGroupAsync(Context.ConnectionId, EventGroup(eventId));
+        await Groups.AddToGroupAsync(Context.ConnectionId, UserEventGroup(userId, eventId));
     }
 
     public async Task SendMessage(int eventId, string? recipientId, string content)
@@ -76,4 +80,7 @@ public class ChatHub(ApplicationDbContext db) : Hub
     }
 
     private static string EventGroup(int eventId) => $"event-chat-{eventId}";
+
+    public static string UserEventGroup(string userId, int eventId) =>
+        $"event-chat-user-{userId}-{eventId}";
 }

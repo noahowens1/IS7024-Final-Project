@@ -120,7 +120,7 @@ else if (!Model.Events.Any())
 }
 else
 {
-    <p class="text-muted">
+    <p>
         @Model.Events.Count event(s) found
     </p>
 
@@ -251,11 +251,26 @@ else
                             @if (Model.ConnectedEventKeys.Contains(
                                 Model.EventKey(item.Source, item.ExternalId)))
                             {
-                                <a class="btn btn-primary w-100"
-                                   asp-page="/Chat/Index"
-                                   asp-route-eventId="@Model.ConnectedEventIds[Model.EventKey(item.Source, item.ExternalId)]">
-                                    Open chat
-                                </a>
+                                var connectedEventId = Model.ConnectedEventIds[
+                                    Model.EventKey(item.Source, item.ExternalId)];
+
+                                <div class="d-grid gap-2">
+                                    <a class="btn btn-primary"
+                                       asp-page="/Chat/Index"
+                                       asp-route-eventId="@connectedEventId">
+                                        Open chat
+                                    </a>
+
+                                    <form method="post" asp-page-handler="Disconnect">
+                                        <input type="hidden"
+                                               name="eventId"
+                                               value="@connectedEventId" />
+                                        <button type="submit"
+                                                class="btn btn-outline-primary w-100">
+                                            Disconnect
+                                        </button>
+                                    </form>
+                                </div>
                             }
                             else if (User.Identity?.IsAuthenticated == true)
                             {
@@ -263,7 +278,7 @@ else
                                     <input type="hidden" name="source" value="@item.Source" />
                                     <input type="hidden" name="externalId" value="@item.ExternalId" />
                                     <button type="submit" class="btn btn-outline-primary w-100">
-                                        Connect to event
+                                        Connect
                                     </button>
                                 </form>
                             }

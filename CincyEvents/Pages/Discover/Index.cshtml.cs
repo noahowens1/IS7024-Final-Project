@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using CincyEvents.Data;
+using CincyEvents.Hubs;
 using CincyEvents.Models;
 using CincyEvents.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.SignalR;
 
 namespace CincyEvents.Pages.Discover
 {
@@ -12,6 +14,7 @@ namespace CincyEvents.Pages.Discover
     {
         private readonly EventDiscoveryService _eventService;
         private readonly ApplicationDbContext _db;
+        private readonly IHubContext<ChatHub> _chatHub;
         private const decimal MemorialHallServiceCharge = 4m;
 
         public List<ExternalEvent> Events { get; set; } = new();
@@ -34,10 +37,14 @@ namespace CincyEvents.Pages.Discover
         [BindProperty(SupportsGet = true)]
         public bool FreeOnly { get; set; }
 
-        public IndexModel(EventDiscoveryService eventService, ApplicationDbContext db)
+        public IndexModel(
+            EventDiscoveryService eventService,
+            ApplicationDbContext db,
+            IHubContext<ChatHub> chatHub)
         {
             _eventService = eventService;
             _db = db;
+            _chatHub = chatHub;
         }
 
         public async Task OnGetAsync()
@@ -141,6 +148,28 @@ namespace CincyEvents.Pages.Discover
 
             await _db.SaveChangesAsync();
             return RedirectToPage("/Chat/Index", new { eventId = eventItem.Id });
+        }
+
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> OnPostDisconnectAsync(int eventId)
+        {
+            if (User.Identity?.IsAuthenticated != true)
+                return Challenge();
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var participation = await _db.EventParticipants.FindAsync(eventId, userId);
+
+            if (participation is not null)
+            {
+                _db.EventParticipants.Remove(participation);
+                await _db.SaveChangesAsync();
+
+                await _chatHub.Clients
+                    .Group(ChatHub.UserEventGroup(userId, eventId))
+                    .SendAsync("EventAccessRevoked");
+            }
+
+            return RedirectToPage();
         }
 
         public string EventKey(string source, string externalId) => $"{source}\u001f{externalId}";

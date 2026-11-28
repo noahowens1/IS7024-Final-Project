@@ -36,7 +36,7 @@
     }
     else
     {
-        <p class="text-muted">
+        <p>
             @Model.Events.Count event(s) found
         </p>
 
@@ -153,6 +153,54 @@
                                 <p class="small text-muted mb-2">
                                     Source: @item.Source
                                 </p>
+
+                                @if (User.Identity?.IsAuthenticated == true
+                                    && Model.ConnectedEventIds.TryGetValue(
+                                        Model.EventKey(item.Source, item.ExternalId),
+                                        out var connectedEventId))
+                                {
+                                    <div class="d-grid gap-2 mb-2">
+                                        <a class="btn btn-primary"
+                                           asp-page="/Chat/Index"
+                                           asp-route-eventId="@connectedEventId">
+                                            Open chat
+                                        </a>
+
+                                        <form method="post"
+                                              asp-page="/Discover/Index"
+                                              asp-page-handler="Disconnect">
+                                            <input type="hidden"
+                                                   name="eventId"
+                                                   value="@connectedEventId" />
+                                            <button type="submit"
+                                                    class="btn btn-outline-primary w-100">
+                                                Disconnect
+                                            </button>
+                                        </form>
+                                    </div>
+                                }
+                                else if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    <form method="post"
+                                          asp-page="/Discover/Index"
+                                          asp-page-handler="Connect"
+                                          class="mb-2">
+                                        <input type="hidden" name="source" value="@item.Source" />
+                                        <input type="hidden" name="externalId" value="@item.ExternalId" />
+                                        <button type="submit" class="btn btn-outline-primary w-100">
+                                            Connect
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <a class="btn btn-outline-primary w-100 mb-2"
+                                       asp-area="Identity"
+                                       asp-page="/Account/Login"
+                                       asp-route-returnUrl="@Request.Path@Request.QueryString">
+                                        Log in to connect
+                                    </a>
+                                }
 
                                 @if (Uri.TryCreate(item.EventUrl,
                                                     UriKind.Absolute, out var eventUri)
