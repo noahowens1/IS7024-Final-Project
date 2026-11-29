@@ -77,6 +77,43 @@ else
                             @item.StartsAt.ToString("MMM dd, yyyy - h:mm tt")
                         </p>
 
+                        @{
+                            var weather = Model.GetWeather(item);
+                        }
+
+                        @if (weather is not null)
+                        {
+                            <div class="alert alert-info py-2 mb-2">
+                                <strong>Cincinnati weather:</strong>
+                                @weather.Description
+
+                                @if (weather.MaximumTemperature.HasValue
+                                    && weather.MinimumTemperature.HasValue)
+                                {
+                                    <br />
+                                    <span>
+                                        @weather.MinimumTemperature.Value.ToString("0")°F -
+                                        @weather.MaximumTemperature.Value.ToString("0")°F
+                                    </span>
+                                }
+
+                                @if (weather.PrecipitationProbability.HasValue)
+                                {
+                                    <br />
+                                    <span>
+                                        Rain chance:
+                                        @weather.PrecipitationProbability.Value%
+                                    </span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="small text-muted">
+                                Cincinnati forecast is not available for this date.
+                            </p>
+                        }
+
                         <p class="mb-2">
                             <strong>Location:</strong>
                             @item.Location

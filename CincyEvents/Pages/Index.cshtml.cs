@@ -9,9 +9,12 @@ namespace CincyEvents.Pages
 {
     public class IndexModel(
         EventDiscoveryService eventService,
+        CincinnatiWeatherService weatherService,
         ApplicationDbContext db) : PageModel
     {
         public IList<ExternalEvent> UpcomingEvents { get; private set; } = [];
+        public IReadOnlyDictionary<DateOnly, WeatherForecast> WeatherForecasts { get; private set; }
+            = new Dictionary<DateOnly, WeatherForecast>();
         public Dictionary<string, int> ConnectedEventIds { get; private set; } = [];
         public IReadOnlyList<EventCategory> Categories => CategoryCatalog.All;
 
@@ -27,6 +30,8 @@ namespace CincyEvents.Pages
                     .Take(3)
                     .ToList();
 
+                WeatherForecasts = await weatherService.GetForecastAsync(UpcomingEvents);
+
                 await LoadConnectedEventsAsync(db);
             }
             catch (Exception)
@@ -37,6 +42,15 @@ namespace CincyEvents.Pages
 
         public string EventKey(string source, string externalId) =>
             $"{source}\u001f{externalId}";
+
+        public WeatherForecast? GetWeather(ExternalEvent eventItem)
+        {
+            var eventDate = DateOnly.FromDateTime(eventItem.StartsAt.Date);
+
+            return WeatherForecasts.TryGetValue(eventDate, out var forecast)
+                ? forecast
+                : null;
+        }
 
         private async Task LoadConnectedEventsAsync(ApplicationDbContext db)
         {

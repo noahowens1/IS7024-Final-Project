@@ -1,10 +1,13 @@
 using CincyEvents.Data;
 using CincyEvents.Hubs;
-using CincyEvents.Models;
+using CincyEvents.Data;
 using CincyEvents.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-
+using System.Net.Http.Json;
+using System.Text.Json.Serialization;
+using CincyEvents.Models;
+using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,6 +46,11 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddSignalR();
 builder.Services.AddRazorPages();
 builder.Services.AddHttpClient<EventDiscoveryService>();
+builder.Services.AddHttpClient<CincinnatiWeatherService>(client =>
+{
+    client.BaseAddress = new Uri("https://api.open-meteo.com/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 builder.Services.AddMemoryCache();
 var app = builder.Build();
 
@@ -100,6 +108,3 @@ app.MapHub<ChatHub>("/hubs/chat");
 app.MapRazorPages();
 
 app.Run(); // Binding to http://localhost:5144
-
-sqllocaldb info
-sqllocaldb start MSSQLLocalDB
