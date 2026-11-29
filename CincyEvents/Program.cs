@@ -48,6 +48,7 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
+
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     db.Database.EnsureCreated();
 
@@ -99,3 +100,6 @@ app.MapHub<ChatHub>("/hubs/chat");
 app.MapRazorPages();
 
 app.Run(); // Binding to http://localhost:5144
+
+sqllocaldb info
+sqllocaldb start MSSQLLocalDB
