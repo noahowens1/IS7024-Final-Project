@@ -22,10 +22,12 @@ public class IndexModel(ApplicationDbContext db) : PageModel
             return Forbid();
 
         Event = await db.Events.SingleAsync(item => item.Id == eventId);
-        Participants = await db.EventParticipants
+        var participantUsers = await db.EventParticipants
             .Where(item => item.EventId == eventId && item.UserId != CurrentUserId)
-            .Select(item => new Participant(item.UserId, item.User.DisplayName ?? item.User.Email!))
+            .Select(item => item.User)
+            .AsNoTracking()
             .ToListAsync();
+        Participants = participantUsers.Select(user => new Participant(user.Id, user.ChatName)).ToList();
 
         var conversation = await FindConversation(eventId, recipientId);
         if (conversation is not null)

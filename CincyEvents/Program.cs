@@ -67,6 +67,13 @@ using (var scope = app.Services.CreateScope())
     if (db.Database.IsSqlServer())
     {
         db.Database.ExecuteSqlRaw("""
+            IF COL_LENGTH('dbo.AspNetUsers', 'FirstName') IS NULL
+                ALTER TABLE [dbo].[AspNetUsers] ADD [FirstName] nvarchar(100) NULL;
+            IF COL_LENGTH('dbo.AspNetUsers', 'LastName') IS NULL
+                ALTER TABLE [dbo].[AspNetUsers] ADD [LastName] nvarchar(100) NULL;
+            """);
+
+        db.Database.ExecuteSqlRaw("""
             IF COL_LENGTH('dbo.Events', 'ExternalId') IS NULL
                 ALTER TABLE [dbo].[Events] ADD [ExternalId] nvarchar(450) NULL;
             """);

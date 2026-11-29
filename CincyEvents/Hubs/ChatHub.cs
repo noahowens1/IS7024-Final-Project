@@ -57,6 +57,7 @@ public class ChatHub(ApplicationDbContext db) : Hub
         if (conversation.Id == 0)
             db.ChatConversations.Add(conversation);
 
+        var sender = await db.Users.FindAsync(userId);
         var message = new ChatMessage
         {
             Conversation = conversation,
@@ -68,7 +69,7 @@ public class ChatHub(ApplicationDbContext db) : Hub
         await db.SaveChangesAsync();
 
         await Clients.Group(EventGroup(eventId)).SendAsync(
-            "ReceiveMessage", userId, Context.User?.Identity?.Name ?? "User", trimmedContent, message.SentAt);
+            "ReceiveMessage", userId, sender?.ChatName ?? ApplicationUser.DefaultChatName, trimmedContent, message.SentAt);
     }
 
     private async Task EnsureParticipant(int eventId, string? userId = null)

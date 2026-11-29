@@ -38,14 +38,14 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Events/Index">Events &amp; Chat</a>
+                                <a class="nav-link text-dark" asp-area="" asp-page="/Events/Index">Events &amp; Chat</a>
                             </li>
                         }
                     </ul>
                     <ul class="navbar-nav">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item"><span class="nav-link">Hello, @User.Identity.Name</span></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-page="/Profile/Index">Profile</a></li>
                             <li class="nav-item"><form asp-area="Identity" asp-page="/Account/Logout" method="post"><button class="nav-link btn btn-link text-dark" type="submit">Log out</button></form></li>
                         }
                         else
