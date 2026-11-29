@@ -1,6 +1,5 @@
 using CincyEvents.Data;
 using CincyEvents.Hubs;
-using CincyEvents.Data;
 using CincyEvents.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -11,9 +10,23 @@ using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var seedDemoUsers = builder.Configuration.GetValue<bool>("DemoUsers:Seed");
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+string? demoPassword = null;
+
+if (seedDemoUsers)
+{
+    if (!builder.Environment.IsDevelopment())
+        throw new InvalidOperationException("Demo user seeding requires the Development environment.");
+
+    connectionString = builder.Configuration["DemoUsers:ConnectionString"];
+    demoPassword = builder.Configuration["DemoUsers:Password"];
+    if (string.IsNullOrWhiteSpace(connectionString) || string.IsNullOrWhiteSpace(demoPassword))
+        throw new InvalidOperationException("Set DemoUsers__ConnectionString and DemoUsers__Password before seeding.");
+}
+
 // Add services to the container.
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     options.SignIn.RequireConfirmedAccount = false)
     .AddEntityFrameworkStores<ApplicationDbContext>();
@@ -93,6 +106,14 @@ using (var scope = app.Services.CreateScope())
                     ON [dbo].[Events] ([Source], [ExternalId])
                     WHERE [Source] IS NOT NULL AND [ExternalId] IS NOT NULL;
             """);
+    }
+
+    if (seedDemoUsers)
+    {
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        await DemoUserSeeder.SeedAsync(userManager, demoPassword!);
+        app.Logger.LogInformation("Demo users are ready in the configured development database.");
+        return;
     }
 
     if (db.ChangeTracker.HasChanges())

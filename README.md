@@ -225,3 +225,51 @@ Ticketmaster provides a RESTful API containing information about upcoming concer
 ## Team Composition
 - **Team Member:** Taylor Johnson, Noah Owens, Hayden Phan, Angel Paz
 - **Meeting Time:** Mondays 2PM-4PM (In person/Teams)
+
+## Chat profiles and demo accounts
+
+New accounts enter a first and last name at registration. Existing users can save
+their names from **Profile**. Event chat uses the current profile name for live
+messages, chat history, and the participant list.
+
+### Upgrade an existing database
+
+Point `ConnectionStrings__DefaultConnection` at the existing Cincy Events SQL
+Server database and start the updated application. Startup adds nullable
+`FirstName` and `LastName` columns to `dbo.AspNetUsers` if they are missing.
+The startup database user needs permission to alter that table for the first
+run. If the app uses a restricted database login, a database administrator can
+run the following against that database before starting the app.
+
+```sql
+IF COL_LENGTH('dbo.AspNetUsers', 'FirstName') IS NULL
+    ALTER TABLE [dbo].[AspNetUsers] ADD [FirstName] nvarchar(100) NULL;
+IF COL_LENGTH('dbo.AspNetUsers', 'LastName') IS NULL
+    ALTER TABLE [dbo].[AspNetUsers] ADD [LastName] nvarchar(100) NULL;
+```
+
+Existing accounts and chat messages remain in place. This update assumes a Cincy
+Events database with the existing Identity and event tables.
+
+### Seed presentation accounts locally
+
+Use an isolated development SQL Server database with the Cincy Events schema.
+From the repository root, run the one-time seed command below. The example
+assumes `CINCY_DEMO_SQL` holds that database's connection string and
+`CINCY_DEMO_PASSWORD` holds a local password that meets the app's Identity
+password rules. Supply both securely for the session and keep them out of Git.
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development \
+  DemoUsers__Seed=true \
+  DemoUsers__ConnectionString="$CINCY_DEMO_SQL" \
+  DemoUsers__Password="$CINCY_DEMO_PASSWORD" \
+  dotnet run --no-launch-profile --project CincyEvents/CincyEvents.csproj
+```
+
+This creates `jordan@example.test` (Jordan Smith) and `casey@example.test`
+(Casey Rivera), then exits. Rerunning it skips existing accounts and preserves
+their names and passwords. Start the app as usual with
+`ConnectionStrings__DefaultConnection` pointing at the same demo database.
+Sign in as each user in separate browser sessions, connect both to the same
+event, and open its chat.
