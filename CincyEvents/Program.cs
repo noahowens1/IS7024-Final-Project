@@ -58,7 +58,11 @@ using (var scope = app.Services.CreateScope())
 {
 
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    db.Database.EnsureCreated();
+    if (!db.Database.CanConnect())
+    {
+        throw new InvalidOperationException(
+            "The CincyEvents database could not be reached. The application will not create a new empty database automatically.");
+    }
 
     if (db.Database.IsSqlServer())
     {
