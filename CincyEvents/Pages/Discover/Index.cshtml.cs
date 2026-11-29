@@ -13,11 +13,14 @@ namespace CincyEvents.Pages.Discover
     public class IndexModel : PageModel
     {
         private readonly EventDiscoveryService _eventService;
+        private readonly CincinnatiWeatherService _weatherService;
         private readonly ApplicationDbContext _db;
         private readonly IHubContext<ChatHub> _chatHub;
         private const decimal MemorialHallServiceCharge = 4m;
 
         public List<ExternalEvent> Events { get; set; } = new();
+        public IReadOnlyDictionary<DateOnly, WeatherForecast> WeatherForecasts { get; private set; }
+            = new Dictionary<DateOnly, WeatherForecast>();
         public HashSet<string> ConnectedEventKeys { get; private set; } = [];
         public Dictionary<string, int> ConnectedEventIds { get; private set; } = [];
         [TempData]
@@ -39,10 +42,12 @@ namespace CincyEvents.Pages.Discover
 
         public IndexModel(
             EventDiscoveryService eventService,
+            CincinnatiWeatherService weatherService,
             ApplicationDbContext db,
             IHubContext<ChatHub> chatHub)
         {
             _eventService = eventService;
+            _weatherService = weatherService;
             _db = db;
             _chatHub = chatHub;
         }
@@ -95,6 +100,8 @@ namespace CincyEvents.Pages.Discover
                 }
                 if (FreeOnly)
                     Events = Events.Where(e => e.Price == 0 && (!e.MaxPrice.HasValue || e.MaxPrice.Value == 0)).ToList();
+
+                WeatherForecasts = await _weatherService.GetForecastAsync(Events);
             }
             catch (Exception)
             {
@@ -102,7 +109,6 @@ namespace CincyEvents.Pages.Discover
             }
         }
 
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> OnPostConnectAsync(string source, string externalId)
         {
             if (User.Identity?.IsAuthenticated != true)
@@ -150,7 +156,6 @@ namespace CincyEvents.Pages.Discover
             return RedirectToPage("/Chat/Index", new { eventId = eventItem.Id });
         }
 
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> OnPostDisconnectAsync(int eventId)
         {
             if (User.Identity?.IsAuthenticated != true)
@@ -173,6 +178,15 @@ namespace CincyEvents.Pages.Discover
         }
 
         public string EventKey(string source, string externalId) => $"{source}\u001f{externalId}";
+
+        public WeatherForecast? GetWeather(ExternalEvent eventItem)
+        {
+            var eventDate = DateOnly.FromDateTime(eventItem.StartsAt.Date);
+
+            return WeatherForecasts.TryGetValue(eventDate, out var forecast)
+                ? forecast
+                : null;
+        }
 
         private async Task LoadConnectedEventsAsync()
         {

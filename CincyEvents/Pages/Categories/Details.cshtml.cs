@@ -11,20 +11,25 @@ namespace CincyEvents.Pages.Categories
     public class DetailsModel : PageModel
     {
         private readonly EventDiscoveryService _eventService;
+        private readonly CincinnatiWeatherService _weatherService;
         private readonly ApplicationDbContext _db;
 
         public EventCategory Category { get; private set; } = default!;
 
         public List<ExternalEvent> Events { get; set; } = new();
+        public IReadOnlyDictionary<DateOnly, WeatherForecast> WeatherForecasts { get; private set; }
+            = new Dictionary<DateOnly, WeatherForecast>();
         public Dictionary<string, int> ConnectedEventIds { get; private set; } = [];
 
         public string? ErrorMessage { get; set; }
 
         public DetailsModel(
             EventDiscoveryService eventService,
+            CincinnatiWeatherService weatherService,
             ApplicationDbContext db)
         {
             _eventService = eventService;
+            _weatherService = weatherService;
             _db = db;
         }
 
@@ -58,6 +63,7 @@ namespace CincyEvents.Pages.Categories
                     .OrderBy(e => e.StartsAt)
                     .ToList();
 
+                WeatherForecasts = await _weatherService.GetForecastAsync(Events);
                 await LoadConnectedEventsAsync();
             }
             catch (Exception)
@@ -71,6 +77,15 @@ namespace CincyEvents.Pages.Categories
 
         public string EventKey(string source, string externalId) =>
             $"{source}\u001f{externalId}";
+
+        public WeatherForecast? GetWeather(ExternalEvent eventItem)
+        {
+            var eventDate = DateOnly.FromDateTime(eventItem.StartsAt.Date);
+
+            return WeatherForecasts.TryGetValue(eventDate, out var forecast)
+                ? forecast
+                : null;
+        }
 
         private async Task LoadConnectedEventsAsync()
         {
