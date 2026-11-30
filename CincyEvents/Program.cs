@@ -1,6 +1,5 @@
 using CincyEvents.Data;
 using CincyEvents.Hubs;
-using CincyEvents.Data;
 using CincyEvents.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -58,35 +57,25 @@ using (var scope = app.Services.CreateScope())
 {
 
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    if (!db.Database.CanConnect())
+    if (db.Database.CanConnect())
     {
-        throw new InvalidOperationException(
-            "The CincyEvents database could not be reached. The application will not create a new empty database automatically.");
+        var hasEventsTable = db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*) AS [Value]
+            FROM sys.tables
+            WHERE name = N'Events' AND schema_id = SCHEMA_ID(N'dbo');
+            """).Single() == 1;
+
+        var hasUsersTable = db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*) AS [Value]
+            FROM sys.tables
+            WHERE name = N'AspNetUsers' AND schema_id = SCHEMA_ID(N'dbo');
+            """).Single() == 1;
+
+        if (app.Environment.IsDevelopment() && (!hasEventsTable || !hasUsersTable))
+            db.Database.EnsureDeleted();
     }
 
-    if (db.Database.IsSqlServer())
-    {
-        db.Database.ExecuteSqlRaw("""
-            IF COL_LENGTH('dbo.Events', 'ExternalId') IS NULL
-                ALTER TABLE [dbo].[Events] ADD [ExternalId] nvarchar(450) NULL;
-            """);
-
-        db.Database.ExecuteSqlRaw("""
-            IF COL_LENGTH('dbo.Events', 'Source') IS NULL
-                ALTER TABLE [dbo].[Events] ADD [Source] nvarchar(450) NULL;
-            """);
-
-        db.Database.ExecuteSqlRaw("""
-            IF NOT EXISTS (
-                SELECT 1
-                FROM sys.indexes
-                WHERE name = N'IX_Events_Source_ExternalId'
-                    AND object_id = OBJECT_ID(N'[dbo].[Events]'))
-                CREATE UNIQUE INDEX [IX_Events_Source_ExternalId]
-                    ON [dbo].[Events] ([Source], [ExternalId])
-                    WHERE [Source] IS NOT NULL AND [ExternalId] IS NOT NULL;
-            """);
-    }
+    db.Database.EnsureCreated();
 
     if (db.ChangeTracker.HasChanges())
         db.SaveChanges();
