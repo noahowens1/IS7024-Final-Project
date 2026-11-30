@@ -62,13 +62,13 @@ using (var scope = app.Services.CreateScope())
         var hasEventsTable = db.Database.SqlQueryRaw<int>("""
             SELECT COUNT(*) AS [Value]
             FROM sys.tables
-            WHERE name = N'Events' AND schema_id = SCHEMA_ID(N'dbo');
+            WHERE name = N'Events' AND schema_id = SCHEMA_ID(N'dbo')
             """).Single() == 1;
 
         var hasUsersTable = db.Database.SqlQueryRaw<int>("""
             SELECT COUNT(*) AS [Value]
             FROM sys.tables
-            WHERE name = N'AspNetUsers' AND schema_id = SCHEMA_ID(N'dbo');
+            WHERE name = N'AspNetUsers' AND schema_id = SCHEMA_ID(N'dbo')
             """).Single() == 1;
 
         if (app.Environment.IsDevelopment() && (!hasEventsTable || !hasUsersTable))
