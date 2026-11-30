@@ -1,6 +1,5 @@
 using CincyEvents.Data;
 using CincyEvents.Hubs;
-using CincyEvents.Data;
 using CincyEvents.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
