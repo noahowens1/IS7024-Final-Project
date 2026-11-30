@@ -39,6 +39,8 @@ namespace CincyEvents.Pages.Discover
         public decimal? MaxBudget { get; set; }
         [BindProperty(SupportsGet = true)]
         public bool FreeOnly { get; set; }
+        [BindProperty(SupportsGet = true)]
+        public string? WeatherCondition { get; set; }
 
         public IndexModel(
             EventDiscoveryService eventService,
@@ -102,6 +104,13 @@ namespace CincyEvents.Pages.Discover
                     Events = Events.Where(e => e.Price == 0 && (!e.MaxPrice.HasValue || e.MaxPrice.Value == 0)).ToList();
 
                 WeatherForecasts = await _weatherService.GetForecastAsync(Events);
+
+                if (!string.IsNullOrWhiteSpace(WeatherCondition))
+                {
+                    Events = Events
+                        .Where(item => MatchesWeather(item, WeatherCondition))
+                        .ToList();
+                }
             }
             catch (Exception)
             {
@@ -213,6 +222,23 @@ namespace CincyEvents.Pages.Discover
             if (string.Equals(item.Source, "Memorial Hall", StringComparison.OrdinalIgnoreCase) && totalPrice > 0)
                 totalPrice += MemorialHallServiceCharge;
             return totalPrice;
+        }
+
+        private bool MatchesWeather(ExternalEvent item, string condition)
+        {
+            var weather = GetWeather(item);
+            if (weather?.WeatherCode is not int code)
+                return false;
+
+            return condition.ToLowerInvariant() switch
+            {
+                "clear" => code == 0,
+                "cloudy" => code is 1 or 2 or 3 or 45 or 48,
+                "rain" => code is 51 or 53 or 55 or 56 or 57 or 61 or 63 or 65 or 66 or 67 or 80 or 81 or 82,
+                "snow" => code is 71 or 73 or 75 or 77 or 85 or 86,
+                "storms" => code is 95 or 96 or 99,
+                _ => true
+            };
         }
     }
 }

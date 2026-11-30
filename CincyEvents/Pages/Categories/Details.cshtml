@@ -22,6 +22,30 @@
 
     <h2 class="mb-3">Upcoming Events</h2>
 
+    <form method="get" class="mb-4 p-3 border rounded bg-light">
+        <input type="hidden" name="id" value="@Model.Category.Id" />
+        <div class="row align-items-end g-3">
+            <div class="col-md-4">
+                <label asp-for="WeatherCondition" class="form-label">
+                    Weather
+                </label>
+                <select asp-for="WeatherCondition" class="form-select">
+                    <option value="">All weather</option>
+                    <option value="clear">Clear</option>
+                    <option value="cloudy">Cloudy or foggy</option>
+                    <option value="rain">Rain</option>
+                    <option value="snow">Snow</option>
+                    <option value="storms">Storms</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Apply weather filter</button>
+                <a asp-page="/Categories/Details" asp-route-id="@Model.Category.Id"
+                   class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </div>
+    </form>
+
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
         <div class="alert alert-danger">
