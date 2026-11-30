@@ -36,24 +36,21 @@ jobs:
       with:
         name: webapp
         path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
-  deploy:
-    environment: CincyEvents_Env
-    runs-on: windows-latest
-    needs: build
-    steps:
+ deploy:
+  environment: CincyEvents_Env
+  runs-on: windows-latest
+  needs: build
+
+  steps:
     - name: Download artifact from build job
       uses: actions/download-artifact@v4
       with:
         name: webapp
         path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
-    - name: Azure Login
-      uses: azure/login@v2
+
+    - name: Deploy to Azure Web App
+      uses: azure/webapps-deploy@v3
       with:
-        client-id: ${{ vars.CincyEvents_CLIENT_ID_9662 }}
-        tenant-id: ${{ vars.CincyEvents_TENANT_ID_9662 }}
-        subscription-id: ${{ vars.CincyEvents_SUBSCRIPTION_ID_9662 }}
-    - name: Deploy to Azure WebApp
-      uses: azure/webapps-deploy@v2
-      with:
-        app-name: ${{ env.AZURE_WEBAPP_NAME }}
+        app-name: CincyEvents
+        publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
         package: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
