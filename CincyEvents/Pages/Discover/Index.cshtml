@@ -276,29 +276,28 @@ else
                                 Source: @item.Source
                             </p>
 
+                            <div class="d-grid gap-2">
                             @if (Model.ConnectedEventKeys.Contains(
                                 Model.EventKey(item.Source, item.ExternalId)))
                             {
                                 var connectedEventId = Model.ConnectedEventIds[
                                     Model.EventKey(item.Source, item.ExternalId)];
 
-                                <div class="d-grid gap-2">
-                                    <a class="btn btn-primary"
-                                       asp-page="/Chat/Index"
-                                       asp-route-eventId="@connectedEventId">
-                                        Open chat
-                                    </a>
+                                <a class="btn btn-primary"
+                                   asp-page="/Chat/Index"
+                                   asp-route-eventId="@connectedEventId">
+                                    Open chat
+                                </a>
 
-                                    <form method="post" asp-page-handler="Disconnect">
-                                        <input type="hidden"
-                                               name="eventId"
-                                               value="@connectedEventId" />
-                                        <button type="submit"
-                                                class="btn btn-outline-primary w-100">
-                                            Disconnect
-                                        </button>
-                                    </form>
-                                </div>
+                                <form method="post" asp-page-handler="Disconnect">
+                                    <input type="hidden"
+                                           name="eventId"
+                                           value="@connectedEventId" />
+                                    <button type="submit"
+                                            class="btn btn-outline-primary w-100">
+                                        Disconnect
+                                    </button>
+                                </form>
                             }
                             else if (User.Identity?.IsAuthenticated == true)
                             {
@@ -331,6 +330,7 @@ else
                                     View Event Details
                                 </a>
                             }
+                            </div>
 
                         </div>
 

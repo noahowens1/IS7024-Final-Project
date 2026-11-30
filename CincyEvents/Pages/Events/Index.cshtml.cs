@@ -16,13 +16,14 @@ public class IndexModel(ApplicationDbContext db) : PageModel
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         Events = await db.Events
+            .Where(eventItem => eventItem.Participants.Any(participant => participant.UserId == userId))
             .Select(eventItem => new EventSummary
             {
                 Id = eventItem.Id,
                 Name = eventItem.Name,
                 Description = eventItem.Description,
                 StartsAt = eventItem.StartsAt,
-                IsConnected = eventItem.Participants.Any(participant => participant.UserId == userId)
+                IsConnected = true
             })
             .ToListAsync();
     }

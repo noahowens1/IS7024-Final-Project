@@ -5,29 +5,26 @@
 }
 
 <h1>Events</h1>
-<p>Connect to an event to join its group chat and message other attendees.</p>
+<p>These are the events you have joined. Open an event to message other attendees.</p>
 
-<div class="row g-4">
-    @foreach (var eventItem in Model.Events)
-    {
-        <div class="col-md-6">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h2 class="h5">@eventItem.Name</h2>
-                    <p><small>Starts @eventItem.StartsAt.ToLocalTime().ToString("f")</small></p>
-                    @if (eventItem.IsConnected)
-                    {
+@if (!Model.Events.Any())
+{
+    <div class="alert no-events-alert">You have not joined any events yet. Visit Discover to find an event.</div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var eventItem in Model.Events)
+        {
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h2 class="h5">@eventItem.Name</h2>
+                        <p><small>Starts @eventItem.StartsAt.ToLocalTime().ToString("f")</small></p>
                         <a class="btn btn-primary" asp-page="/Chat/Index" asp-route-eventId="@eventItem.Id">Open chat</a>
-                    }
-                    else
-                    {
-                        <form method="post" asp-page-handler="Join">
-                            <input type="hidden" name="eventId" value="@eventItem.Id" />
-                            <button class="btn btn-outline-primary" type="submit">Connect to event</button>
-                        </form>
-                    }
+                    </div>
                 </div>
             </div>
-        </div>
-    }
-</div>
+        }
+    </div>
+}
