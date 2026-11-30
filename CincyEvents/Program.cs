@@ -96,4 +96,19 @@ app.UseAuthorization();
 app.MapHub<ChatHub>("/hubs/chat");
 app.MapRazorPages();
 
+app.MapGet("/api/events", async (ApplicationDbContext db) =>
+{
+    var events = await db.Events
+        .Select(e => new
+        {
+            e.Id,
+            e.Name,
+            e.Description,
+            e.StartsAt
+        })
+        .ToListAsync();
+
+    return Results.Ok(events);
+}).AllowAnonymous();
+
 app.Run(); // Binding to http://localhost:5144
