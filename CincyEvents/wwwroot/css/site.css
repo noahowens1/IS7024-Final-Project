@@ -29,6 +29,45 @@ body {
     color: #ffffff !important;
 }
 
+.account-panel {
+    max-width: 42rem;
+    margin: 0 auto 1.5rem;
+    padding: 1.5rem;
+    color: #0d0d0d;
+    background-color: #f2f2f2;
+    border: 1px solid #d5deea;
+    border-radius: 12px;
+}
+
+.account-panel h1,
+.account-panel h2,
+.account-panel p,
+.account-panel .form-label,
+.account-panel .form-check-label {
+    color: #073673;
+}
+
+.account-panel .form-label {
+    font-weight: 600;
+}
+
+.account-panel .form-control {
+    color: #212529;
+    background-color: #ffffff;
+    border-color: #6c757d;
+}
+
+.account-panel .form-control::placeholder {
+    color: #6c757d;
+    opacity: 1;
+}
+
+.account-panel .text-danger,
+.account-panel .field-validation-error,
+.account-panel .validation-summary-errors {
+    color: #a61e2d !important;
+}
+
 .card p {
     color: #3D3D3D;
 }

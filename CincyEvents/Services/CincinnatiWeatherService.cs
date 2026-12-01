@@ -5,10 +5,16 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace CincyEvents.Services;
 
+public interface IWeatherForecastService
+{
+    Task<IReadOnlyDictionary<DateOnly, WeatherForecast>> GetForecastAsync(
+        IEnumerable<ExternalEvent> events);
+}
+
 public sealed class CincinnatiWeatherService(
     HttpClient httpClient,
     IMemoryCache cache,
-    ILogger<CincinnatiWeatherService> logger)
+    ILogger<CincinnatiWeatherService> logger) : IWeatherForecastService
 {
     private const double CincinnatiLatitude = 39.1031;
     private const double CincinnatiLongitude = -84.5120;

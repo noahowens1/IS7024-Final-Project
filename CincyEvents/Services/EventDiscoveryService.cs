@@ -8,7 +8,12 @@ using CincyEvents.Models;
 
 namespace CincyEvents.Services
 {
-    public class EventDiscoveryService
+    public interface IEventDiscoveryService
+    {
+        Task<List<ExternalEvent>> GetEventsAsync();
+    }
+
+    public class EventDiscoveryService : IEventDiscoveryService
     {
         private readonly HttpClient _httpClient;
         private readonly ILogger<EventDiscoveryService> _logger;

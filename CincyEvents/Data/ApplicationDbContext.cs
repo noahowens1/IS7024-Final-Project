@@ -11,6 +11,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<EventParticipant> EventParticipants => Set<EventParticipant>();
     public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<SavedEvent> SavedEvents => Set<SavedEvent>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -52,5 +53,45 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .Property(message => message.Content)
             .HasMaxLength(2000)
             .IsRequired();
+
+        builder.Entity<Event>(entity =>
+        {
+            entity.Property(eventItem => eventItem.Category).HasMaxLength(100);
+            entity.Property(eventItem => eventItem.TimeZoneId).HasMaxLength(100);
+            entity.Property(eventItem => eventItem.Venue).HasMaxLength(200);
+            entity.Property(eventItem => eventItem.PriceMin).HasPrecision(18, 2);
+            entity.Property(eventItem => eventItem.PriceMax).HasPrecision(18, 2);
+            entity.Property(eventItem => eventItem.TicketUrl).HasMaxLength(2048);
+            entity.Property(eventItem => eventItem.IsSample).HasDefaultValue(false);
+            entity.ToTable("Events", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_Events_EndAtUtc_AfterStartAtUtc",
+                    "[EndAtUtc] IS NULL OR [EndAtUtc] >= [StartsAt]");
+                table.HasCheckConstraint(
+                    "CK_Events_Prices_NonNegative",
+                    "([PriceMin] IS NULL OR [PriceMin] >= 0) AND ([PriceMax] IS NULL OR [PriceMax] >= 0)");
+                table.HasCheckConstraint(
+                    "CK_Events_PriceMax_AfterPriceMin",
+                    "[PriceMin] IS NULL OR [PriceMax] IS NULL OR [PriceMax] >= [PriceMin]");
+            });
+        });
+
+        builder.Entity<SavedEvent>(entity =>
+        {
+            entity.Property(savedEvent => savedEvent.UserId)
+                .HasMaxLength(450)
+                .IsRequired();
+            entity.HasIndex(savedEvent => new { savedEvent.UserId, savedEvent.EventId })
+                .IsUnique();
+            entity.HasOne(savedEvent => savedEvent.User)
+                .WithMany()
+                .HasForeignKey(savedEvent => savedEvent.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(savedEvent => savedEvent.Event)
+                .WithMany(eventItem => eventItem.SavedEvents)
+                .HasForeignKey(savedEvent => savedEvent.EventId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
     }
 }

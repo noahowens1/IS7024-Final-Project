@@ -46,6 +46,13 @@
         </div>
     </form>
 
+    @if (!string.IsNullOrEmpty(Model.StatusMessage))
+    {
+        <div class="alert alert-info" role="status" aria-live="polite">
+            @Model.StatusMessage
+        </div>
+    }
+
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
         <div class="alert alert-danger">
@@ -205,6 +212,18 @@
                                 <p class="small text-muted mb-2">
                                     Source: @item.Source
                                 </p>
+
+                                <form method="post"
+                                      asp-page="/SavedEvents/Save"
+                                      asp-page-handler="External"
+                                      class="mb-2">
+                                    <input type="hidden" name="source" value="@item.Source" />
+                                    <input type="hidden" name="externalId" value="@item.ExternalId" />
+                                    <input type="hidden" name="returnUrl" value="@(Request.Path + Request.QueryString)" />
+                                    <button type="submit" class="btn btn-success w-100">
+                                        Save Event
+                                    </button>
+                                </form>
 
                                 @if (User.Identity?.IsAuthenticated == true
                                     && Model.ConnectedEventIds.TryGetValue(

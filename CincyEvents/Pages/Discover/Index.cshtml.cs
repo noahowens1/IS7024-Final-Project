@@ -12,8 +12,8 @@ namespace CincyEvents.Pages.Discover
 {
     public class IndexModel : PageModel
     {
-        private readonly EventDiscoveryService _eventService;
-        private readonly CincinnatiWeatherService _weatherService;
+        private readonly IEventDiscoveryService _eventService;
+        private readonly IWeatherForecastService _weatherService;
         private readonly ApplicationDbContext _db;
         private readonly IHubContext<ChatHub> _chatHub;
         private const decimal MemorialHallServiceCharge = 4m;
@@ -25,6 +25,8 @@ namespace CincyEvents.Pages.Discover
         public Dictionary<string, int> ConnectedEventIds { get; private set; } = [];
         [TempData]
         public string? ErrorMessage { get; set; }
+        [TempData]
+        public string? StatusMessage { get; set; }
         public IReadOnlyList<EventCategory> Categories => CategoryCatalog.All;
 
         [BindProperty(SupportsGet = true)]
@@ -43,8 +45,8 @@ namespace CincyEvents.Pages.Discover
         public string? WeatherCondition { get; set; }
 
         public IndexModel(
-            EventDiscoveryService eventService,
-            CincinnatiWeatherService weatherService,
+            IEventDiscoveryService eventService,
+            IWeatherForecastService weatherService,
             ApplicationDbContext db,
             IHubContext<ChatHub> chatHub)
         {
