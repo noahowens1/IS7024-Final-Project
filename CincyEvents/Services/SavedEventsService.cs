@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using CincyEvents.Data;
 using CincyEvents.Models;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace CincyEvents.Services;
@@ -60,7 +59,7 @@ public sealed class SavedEventsService(
         }
 
         var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
-        if (@event.StartAtUtc <= nowUtc
+        if (@event.StartsAt <= nowUtc
             || @event.EndAtUtc is { } endAtUtc && endAtUtc <= nowUtc)
         {
             return SaveEventResult.EventUnavailable;
@@ -87,10 +86,18 @@ public sealed class SavedEventsService(
             await dbContext.SaveChangesAsync(cancellationToken);
             return SaveEventResult.Saved;
         }
-        catch (DbUpdateException exception) when (IsSavedEventUniqueConflict(exception))
+        catch (DbUpdateException)
         {
             dbContext.Entry(savedEvent).State = EntityState.Detached;
-            return SaveEventResult.AlreadySaved;
+            var duplicateExists = await dbContext.SavedEvents.AnyAsync(
+                item => item.UserId == userId && item.EventId == eventId,
+                cancellationToken);
+            if (duplicateExists)
+            {
+                return SaveEventResult.AlreadySaved;
+            }
+
+            throw;
         }
     }
 
@@ -102,13 +109,13 @@ public sealed class SavedEventsService(
         var savedEvents = await dbContext.SavedEvents
             .AsNoTracking()
             .Where(savedEvent => savedEvent.UserId == userId)
-            .OrderBy(savedEvent => savedEvent.Event.StartAtUtc)
+            .OrderBy(savedEvent => savedEvent.Event.StartsAt)
             .Select(savedEvent => new SavedEventDetails(
                 savedEvent.Id,
                 savedEvent.EventId,
-                savedEvent.Event.Title,
+                savedEvent.Event.Name,
                 savedEvent.Event.Category,
-                savedEvent.Event.StartAtUtc,
+                savedEvent.Event.StartsAt,
                 savedEvent.Event.EndAtUtc,
                 savedEvent.Event.TimeZoneId,
                 savedEvent.Event.Venue,
@@ -150,14 +157,5 @@ public sealed class SavedEventsService(
         return principal.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? throw new InvalidOperationException(
                 "The authenticated principal does not contain a user identifier.");
-    }
-
-    private static bool IsSavedEventUniqueConflict(DbUpdateException exception)
-    {
-        return exception.InnerException is SqliteException
-        {
-            SqliteErrorCode: 19,
-            SqliteExtendedErrorCode: 2067
-        };
     }
 }

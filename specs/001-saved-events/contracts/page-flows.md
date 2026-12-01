@@ -19,7 +19,7 @@ login page. No page accepts a submitted user ID as ownership proof.
 
 | Page/action | Access | Input | Outcome |
 |---|---|---|---|
-| `GET /Events` | Anonymous and signed-in | None | Display only available upcoming events. Development sample entries carry a visible "Sample event - not live event information" label. |
+| `GET /Events/Catalog` | Anonymous and signed-in | None | Display only available upcoming events. Development sample entries carry a visible "Sample event - not live event information" label. `/Events` remains the existing authenticated events/chat page. |
 | `POST /SavedEvents/Save` | Authenticated | Event ID | Save for the current principal if the event exists and is still upcoming; redirect to the referring event listing/details context with "Event Saved." |
 | `POST /SavedEvents/Save` duplicate | Authenticated | Event ID | Leave one relationship and show "This event is already saved." |
 | `POST /SavedEvents/Save` invalid/stale | Authenticated | Event ID | Create no relationship; show safe, understandable feedback. |

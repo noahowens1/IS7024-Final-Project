@@ -22,12 +22,12 @@ public sealed class SavedEventsListPageTests
         {
             var @event = new Event
             {
-                Title = "Personal saved listing",
+                Name = "Personal saved listing",
                 Category = "Community",
-                StartAtUtc = DateTime.UtcNow.AddDays(1),
+                StartsAt = DateTime.UtcNow.AddDays(1),
                 TimeZoneId = "Eastern Standard Time",
                 Venue = "Test venue",
-                SourceName = "Test fixture",
+                Source = "Test fixture",
                 IsSample = true
             };
             dbContext.Events.Add(@event);
@@ -38,7 +38,7 @@ public sealed class SavedEventsListPageTests
         using var save = await IdentityPageTestClient.PostFormAsync(
             client,
             $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FSavedEvents",
-            "/Events",
+            "/Events/Catalog",
             new Dictionary<string, string>());
         Assert.Equal(HttpStatusCode.Redirect, save.StatusCode);
 

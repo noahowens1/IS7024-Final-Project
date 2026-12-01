@@ -21,16 +21,16 @@ supplied it.
 | Field | Meaning | Rules |
 |---|---|---|
 | `Id` | Stable event identifier | Primary key; referenced by saved events |
-| `Title` | Event name | Required, non-empty |
+| `Name` | Event name | Required, non-empty |
 | `Category` | Optional event category | Optional; normalized by the event source |
-| `StartAtUtc` | Event start instant | Required; persisted consistently as UTC |
+| `StartsAt` | Event start instant | Required; persisted consistently as UTC |
 | `EndAtUtc` | Event end instant | Optional; if present, must not precede start |
 | `TimeZoneId` | Zone used to display the event's local time | Optional only when the source has no zone; sample Cincinnati events use Eastern time |
 | `Venue` | Venue or event location | Optional if the source has no location |
 | `PriceMin` | Lowest known ticket price | Optional; non-negative when present |
 | `PriceMax` | Highest known ticket price | Optional; non-negative and not less than minimum when both are present |
 | `TicketUrl` | Optional ticket or source link | Must be a safe absolute HTTP(S) URL when present |
-| `SourceName` | Name of the event source | Required for seeded sample records; identifies sample provenance |
+| `Source` | Name of the event source | Optional for provider-neutral events; set for seeded sample records |
 | `IsSample` | Indicates illustrative, non-live data | True for development seed events; display an explicit sample-data label |
 
 Relationships: one event may be saved by many users. Saved records reference
@@ -56,7 +56,7 @@ listings rather than deleting the referenced record.
 
 ## State and validation rules
 
-- A save is allowed only when the event exists and `StartAtUtc` is later than
+- A save is allowed only when the event exists and `StartsAt` is later than
   the current UTC time at processing.
 - An event with a missing or invalid ID cannot create a saved row.
 - A repeated save for the same authenticated user/event pair returns the

@@ -32,7 +32,7 @@ public sealed class DevelopmentEventSeederTests
         Assert.All(dbContext.Events, @event =>
         {
             Assert.True(@event.IsSample);
-            Assert.Equal("Development sample catalog", @event.SourceName);
+            Assert.Equal("Development sample catalog", @event.Source);
         });
     }
 

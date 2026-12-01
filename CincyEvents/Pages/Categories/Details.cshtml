@@ -1,0 +1,277 @@
+@page "/Categories/{id}"
+@model DetailsModel
+
+@{
+    ViewData["Title"] = Model.Category?.Title ?? "Category";
+}
+
+@if (Model.Category is not null)
+{
+    <article class="mb-4">
+        <h1>@Model.Category.Title</h1>
+
+        <p class="lead">
+            @Model.Category.Description
+        </p>
+
+        <a class="btn btn-outline-primary"
+           asp-page="/Categories/Index">
+            Back to categories
+        </a>
+    </article>
+
+    <h2 class="mb-3">Upcoming Events</h2>
+
+    <form method="get" class="mb-4 p-3 border rounded bg-light">
+        <input type="hidden" name="id" value="@Model.Category.Id" />
+        <div class="row align-items-end g-3">
+            <div class="col-md-4">
+                <label asp-for="WeatherCondition" class="form-label">
+                    Weather
+                </label>
+                <select asp-for="WeatherCondition" class="form-select">
+                    <option value="">All weather</option>
+                    <option value="clear">Clear</option>
+                    <option value="cloudy">Cloudy or foggy</option>
+                    <option value="rain">Rain</option>
+                    <option value="snow">Snow</option>
+                    <option value="storms">Storms</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Apply weather filter</button>
+                <a asp-page="/Categories/Details" asp-route-id="@Model.Category.Id"
+                   class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">
+            @Model.ErrorMessage
+        </div>
+    }
+    else if (!Model.Events.Any())
+    {
+        <div class="alert alert-info">
+            No upcoming events found in this category.
+        </div>
+    }
+    else
+    {
+        <p>
+            @Model.Events.Count event(s) found
+        </p>
+
+        <div class="row g-4">
+            @foreach (var item in Model.Events)
+            {
+                var description = item.Description ?? string.Empty;
+
+                var shortDescription = description.Length > 180
+                ? description.Substring(0, 180) + "..."
+                : description;
+
+                <div class="col-sm-6 col-lg-4">
+                    <div class="card h-100 shadow-sm overflow-hidden">
+
+                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl)
+                                    && Uri.TryCreate(item.ImageUrl,
+                                    UriKind.Absolute, out var imageUri)
+                                    && imageUri.Scheme == Uri.UriSchemeHttps)
+                        {
+                            <img src="@item.ImageUrl"
+                                 class="card-img-top"
+                                 alt="@item.Name"
+                                 loading="lazy"
+                                 style="height: 200px; object-fit: cover;" />
+                        }
+                        else
+                        {
+                            <div class="bg-light d-flex align-items-center justify-content-center"
+                                 style="height: 200px;">
+                                <span class="text-muted">
+                                    No image available
+                                </span>
+                            </div>
+                        }
+
+                        <div class="card-body d-flex flex-column">
+
+                            <h5 class="card-title">
+                                @item.Name
+                            </h5>
+
+                            <p class="mb-2">
+                                <strong>Date:</strong>
+                                @item.StartsAt.ToString("MMM dd, yyyy - h:mm tt")
+                            </p>
+
+                            @{
+                                var weather = Model.GetWeather(item);
+                            }
+
+                            @if (weather is not null)
+                            {
+                                <div class="alert alert-info py-2 mb-2">
+                                    <strong>Cincinnati weather:</strong>
+                                    @weather.Description
+                                    <br />
+                                    @if (weather.MinimumTemperature.HasValue
+                                        && weather.MaximumTemperature.HasValue)
+                                    {
+                                        <span>
+                                            @weather.MinimumTemperature.Value.ToString("0")°F -
+                                            @weather.MaximumTemperature.Value.ToString("0")°F
+                                        </span>
+                                        <br />
+                                    }
+                                    @if (weather.PrecipitationProbability.HasValue)
+                                    {
+                                        <span>
+                                            Rain chance: @weather.PrecipitationProbability.Value%
+                                        </span>
+                                    }
+                                </div>
+                            }
+
+                            <p class="mb-2">
+                                <strong>Location:</strong>
+                                @item.Location
+                            </p>
+
+                            @if (!string.IsNullOrWhiteSpace(item.Address))
+                            {
+                                <p class="small text-muted mb-2">
+                                    @item.Address
+                                </p>
+                            }
+
+                            <div class="mb-2">
+                                <strong>Price:</strong>
+
+                                @if (item.Price.HasValue
+                                                    && item.Price.Value == 0
+                                                    && (!item.MaxPrice.HasValue
+                                                    || item.MaxPrice.Value == 0))
+                                {
+                                    <span class="text-success fw-bold">
+                                        Free
+                                    </span>
+                                }
+                                else if (item.Price.HasValue)
+                                {
+                                    @if (item.MaxPrice.HasValue
+                                                        && item.MaxPrice.Value > item.Price.Value)
+                                    {
+                                        <span class="fw-bold">
+                                            @item.Price.Value.ToString("C")
+                                            -
+                                            @item.MaxPrice.Value.ToString("C")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="fw-bold">
+                                            @item.Price.Value.ToString("C")
+                                        </span>
+                                    }
+
+                                    @if (item.Source == "Memorial Hall"
+                                                        && (item.Price.Value > 0
+                                                        || item.MaxPrice.GetValueOrDefault() > 0))
+                                    {
+                                        <div class="small text-muted">
+                                            Additional $4.00 service charge
+                                            per paid ticket.
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted">
+                                        Check event details for pricing
+                                    </span>
+                                }
+                            </div>
+
+                            <p class="card-text">
+                                @shortDescription
+                            </p>
+
+                            <div class="mt-auto">
+
+                                <p class="small text-muted mb-2">
+                                    Source: @item.Source
+                                </p>
+
+                                @if (User.Identity?.IsAuthenticated == true
+                                    && Model.ConnectedEventIds.TryGetValue(
+                                        Model.EventKey(item.Source, item.ExternalId),
+                                        out var connectedEventId))
+                                {
+                                    <div class="d-grid gap-2 mb-2">
+                                        <a class="btn btn-primary"
+                                           asp-page="/Chat/Index"
+                                           asp-route-eventId="@connectedEventId">
+                                            Open chat
+                                        </a>
+
+                                        <form method="post"
+                                              asp-page="/Discover/Index"
+                                              asp-page-handler="Disconnect">
+                                            <input type="hidden"
+                                                   name="eventId"
+                                                   value="@connectedEventId" />
+                                            <button type="submit"
+                                                    class="btn btn-outline-primary w-100">
+                                                Disconnect
+                                            </button>
+                                        </form>
+                                    </div>
+                                }
+                                else if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    <form method="post"
+                                          asp-page="/Discover/Index"
+                                          asp-page-handler="Connect"
+                                          class="mb-2">
+                                        <input type="hidden" name="source" value="@item.Source" />
+                                        <input type="hidden" name="externalId" value="@item.ExternalId" />
+                                        <button type="submit" class="btn btn-outline-primary w-100">
+                                            Connect
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <a class="btn btn-outline-primary w-100 mb-2"
+                                       asp-area="Identity"
+                                       asp-page="/Account/Login"
+                                       asp-route-returnUrl="@Request.Path@Request.QueryString">
+                                        Log in to connect
+                                    </a>
+                                }
+
+                                @if (Uri.TryCreate(item.EventUrl,
+                                                    UriKind.Absolute, out var eventUri)
+                                                    && eventUri.Scheme == Uri.UriSchemeHttps)
+                                {
+                                    <a href="@item.EventUrl"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       class="btn btn-primary w-100">
+                                        View Event Details
+                                    </a>
+                                }
+
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}

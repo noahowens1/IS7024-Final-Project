@@ -18,7 +18,11 @@ public sealed class SavedEventsServiceTests
     [InlineData("/relative/path", false)]
     public void Event_ticket_url_accepts_only_absolute_http_or_https_urls(string ticketUrl, bool isValid)
     {
-        var validationContext = new ValidationContext(new Event { TicketUrl = ticketUrl })
+        var validationContext = new ValidationContext(new Event
+        {
+            Name = "Ticket URL validation",
+            TicketUrl = ticketUrl
+        })
         {
             MemberName = nameof(Event.TicketUrl)
         };
@@ -41,24 +45,24 @@ public sealed class SavedEventsServiceTests
         var now = DateTime.UtcNow;
         var upcoming = new Event
         {
-            Title = "Upcoming",
-            StartAtUtc = now.AddDays(1),
+            Name = "Upcoming",
+            StartsAt = now.AddDays(1),
             EndAtUtc = now.AddDays(1).AddHours(1),
-            SourceName = "Test"
+            Source = "Test"
         };
         var started = new Event
         {
-            Title = "Started",
-            StartAtUtc = now.AddHours(-1),
+            Name = "Started",
+            StartsAt = now.AddHours(-1),
             EndAtUtc = now.AddHours(1),
-            SourceName = "Test"
+            Source = "Test"
         };
         var ended = new Event
         {
-            Title = "Ended",
-            StartAtUtc = now.AddDays(-2),
+            Name = "Ended",
+            StartsAt = now.AddDays(-2),
             EndAtUtc = now.AddDays(-1),
-            SourceName = "Test"
+            Source = "Test"
         };
         dbContext.Events.AddRange(upcoming, started, ended);
         await dbContext.SaveChangesAsync();
@@ -78,10 +82,10 @@ public sealed class SavedEventsServiceTests
 
 internal static class TestIdentityUser
 {
-    public static async Task<IdentityUser> CreateAsync(
+    public static async Task<ApplicationUser> CreateAsync(
         CincyEvents.Data.ApplicationDbContext dbContext)
     {
-        var user = new IdentityUser
+        var user = new ApplicationUser
         {
             Id = Guid.NewGuid().ToString(),
             UserName = $"test-{Guid.NewGuid():N}@example.com",
@@ -92,7 +96,7 @@ internal static class TestIdentityUser
         return user;
     }
 
-    public static ClaimsPrincipal CreatePrincipal(IdentityUser user)
+    public static ClaimsPrincipal CreatePrincipal(ApplicationUser user)
     {
         var identity = new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, user.Id)],

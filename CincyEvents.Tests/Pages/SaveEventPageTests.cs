@@ -20,12 +20,12 @@ public sealed class SaveEventPageTests
         var eventId = await AddUpcomingEventAsync(factory, "Saved from catalog");
         using var response = await IdentityPageTestClient.PostFormAsync(
             client,
-            $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FEvents",
-            "/Events",
+            $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FEvents%2FCatalog",
+            "/Events/Catalog",
             new Dictionary<string, string>());
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 
-        using var eventsPage = await client.GetAsync("/Events");
+        using var eventsPage = await client.GetAsync("/Events/Catalog");
         Assert.Equal(HttpStatusCode.OK, eventsPage.StatusCode);
         Assert.Contains("Event Saved.", await eventsPage.Content.ReadAsStringAsync());
 
@@ -42,10 +42,10 @@ public sealed class SaveEventPageTests
         await using var dbContext = factory.CreateDbContext();
         var @event = new Event
         {
-            Title = title,
-            StartAtUtc = DateTime.UtcNow.AddDays(1),
+            Name = title,
+            StartsAt = DateTime.UtcNow.AddDays(1),
             EndAtUtc = DateTime.UtcNow.AddDays(1).AddHours(1),
-            SourceName = "Test fixture"
+            Source = "Test fixture"
         };
         dbContext.Events.Add(@event);
         await dbContext.SaveChangesAsync();

@@ -1,0 +1,58 @@
+@page
+@model CincyEvents.Pages.Events.CatalogModel
+@{
+    ViewData["Title"] = "Upcoming Events";
+}
+
+<h1>Upcoming Events</h1>
+<p>Browse upcoming events and save the ones you'd like to remember.</p>
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="alert alert-info" role="status" aria-live="polite">@Model.StatusMessage</div>
+}
+
+@if (Model.UpcomingEvents.Any(eventItem => eventItem.IsSample))
+{
+    <p class="alert alert-warning">Sample event - not live event information.</p>
+}
+
+@if (Model.UpcomingEvents.Count == 0)
+{
+    <p>No upcoming events are currently available.</p>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var eventItem in Model.UpcomingEvents)
+        {
+            <div class="col-12 col-md-6">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h2 class="h5 card-title">@eventItem.Name</h2>
+                        @if (eventItem.IsSample)
+                        {
+                            <span class="badge bg-warning text-dark">Sample event - not live event information</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(eventItem.Category))
+                        {
+                            <p class="card-text mt-2">@eventItem.Category</p>
+                        }
+                        <p class="card-text">
+                            @CincyEvents.Services.EventTimeFormatter.Format(eventItem.StartsAt, eventItem.TimeZoneId)
+                            @if (!string.IsNullOrWhiteSpace(eventItem.Venue))
+                            {
+                                <span> · @eventItem.Venue</span>
+                            }
+                        </p>
+                        <form method="post" asp-page="/SavedEvents/Save"
+                              asp-route-eventId="@eventItem.Id"
+                              asp-route-returnUrl="/Events/Catalog">
+                            <button type="submit" class="btn btn-primary">Save Event</button>
+                        </form>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}

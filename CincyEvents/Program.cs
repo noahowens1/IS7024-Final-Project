@@ -1,53 +1,63 @@
 using CincyEvents.Data;
+using CincyEvents.Hubs;
+using CincyEvents.Models;
 using CincyEvents.Services;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var configuredConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("The DefaultConnection connection string is not configured.");
-var sqliteConnection = new SqliteConnectionStringBuilder(configuredConnectionString);
-if (sqliteConnection.Mode != SqliteOpenMode.Memory
-    && !sqliteConnection.DataSource.Equals(":memory:", StringComparison.OrdinalIgnoreCase)
-    && !sqliteConnection.DataSource.StartsWith("file:", StringComparison.OrdinalIgnoreCase)
-    && !Path.IsPathRooted(sqliteConnection.DataSource))
-{
-    sqliteConnection.DataSource = Path.GetFullPath(
-        Path.Combine(builder.Environment.ContentRootPath, sqliteConnection.DataSource));
-}
 
-if (sqliteConnection.Mode != SqliteOpenMode.Memory
-    && !sqliteConnection.DataSource.Equals(":memory:", StringComparison.OrdinalIgnoreCase)
-    && !sqliteConnection.DataSource.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
-{
-    var databaseDirectory = Path.GetDirectoryName(sqliteConnection.DataSource);
-    if (!string.IsNullOrEmpty(databaseDirectory))
-    {
-        Directory.CreateDirectory(databaseDirectory);
-    }
-}
-
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite(sqliteConnection.ToString()));
-builder.Services
-    .AddDefaultIdentity<IdentityUser>(options =>
-    {
-        options.SignIn.RequireConfirmedAccount = false;
-    })
+builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
+    options.SignIn.RequireConfirmedAccount = false)
     .AddEntityFrameworkStores<ApplicationDbContext>();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/hubs"))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/hubs"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+});
+builder.Services.AddSignalR();
 builder.Services.AddRazorPages();
+builder.Services.AddHttpClient<EventDiscoveryService>();
+builder.Services.AddHttpClient<CincinnatiWeatherService>(client =>
+{
+    client.BaseAddress = new Uri("https://api.open-meteo.com/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<SavedEventsService>();
 builder.Services.AddSingleton(TimeProvider.System);
-
 var app = builder.Build();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await dbContext.Database.MigrateAsync();
-
+    await DatabaseInitializer.InitializeAsync(dbContext);
     await DevelopmentEventSeeder.SeedAsync(dbContext, app.Environment);
 }
 
@@ -67,6 +77,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHub<ChatHub>("/hubs/chat");
 app.MapRazorPages();
 
 app.Run();

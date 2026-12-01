@@ -20,7 +20,7 @@ public sealed class SqliteTestDatabase : IAsyncDisposable
 
         var database = new SqliteTestDatabase(connection);
         await using var dbContext = database.CreateDbContext();
-        await dbContext.Database.MigrateAsync();
+        await dbContext.Database.EnsureCreatedAsync();
         return database;
     }
 

@@ -8,12 +8,13 @@
 ## Summary
 
 Add a persistent, authenticated saved-event experience to the existing .NET 8
-Razor Pages application. Use ASP.NET Core Identity for real account sign-in and
-user identity, EF Core with SQLite for local persistence, and a user-scoped
-`SavedEvent` relationship with a database-enforced unique user/event pair.
-Provide only the minimal event listing needed to exercise the feature, using
-clearly labeled development sample events; do not implement event search or
-provider integrations.
+Razor Pages application while preserving the current SQL Server, Identity,
+event-discovery, categories, chat, and weather functionality. Reuse the current
+ASP.NET Core Identity `ApplicationUser` and SQL Server-backed EF Core context,
+with a user-scoped `SavedEvent` relationship and a database-enforced unique
+user/event pair. Provide a small, clearly labeled development sample catalog at
+`/Events/Catalog`; do not implement additional event search or provider
+integrations.
 
 ## Technical Context
 
@@ -21,18 +22,21 @@ provider integrations.
 
 **Primary Dependencies**: ASP.NET Core Razor Pages, Microsoft ASP.NET Core
 Identity UI and Identity EF Core integration, Entity Framework Core 8 with the
-SQLite provider
+SQL Server provider already used by the application
 
-**Storage**: SQLite at `CincyEvents/App_Data/cincy-events.db` for local
-Identity accounts, events, and saved-event relationships; keep the directory
-outside `wwwroot`, create it when needed, git-ignore the database and SQLite
-journal files, and do not commit secrets
+**Storage**: SQL Server, using the existing `DefaultConnection` (LocalDB
+database `CincyEvents` by default; deployment configuration may supply Azure
+SQL). On a fresh database, EF Core creates the current model. On an existing
+database, a SQL Server-specific initializer applies the additive event and
+Saved Events schema changes in a transaction. No SQLite application provider
+or SQLite EF migrations are used.
 
-**Testing**: New focused .NET test project using xUnit; unit tests for save
-rules, SQLite-backed integration tests for migrations, Identity persistence,
-uniqueness, and sample-seed environment behavior; Razor Pages integration tests
-for successful and invalid registration, login, logout, authorization redirects,
-ownership, and visible outcomes
+**Testing**: xUnit tests use isolated SQLite databases for service, Identity,
+uniqueness, and Razor Pages behavior. SQL Server LocalDB checks use uniquely
+named isolated databases to verify fresh initialization, additive upgrades,
+schema validation, uniqueness, and preservation of existing account/event/chat
+records; never run destructive validation against the configured `CincyEvents`
+database.
 
 **Target Platform**: ASP.NET Core web application on .NET 8; local development
 on the supported team environments
@@ -98,8 +102,10 @@ specs/001-saved-events/
 CincyEvents/
 ├── Data/
 │   ├── ApplicationDbContext.cs
+│   ├── DatabaseInitializer.cs
 │   └── DevelopmentEventSeeder.cs
 ├── Models/
+│   ├── ApplicationUser.cs
 │   ├── Event.cs
 │   └── SavedEvent.cs
 ├── Services/
@@ -107,43 +113,41 @@ CincyEvents/
 ├── Pages/
 │   ├── Events/
 │   │   ├── Index.cshtml
-│   │   └── Index.cshtml.cs
+│   │   ├── Index.cshtml.cs
+│   │   ├── Catalog.cshtml
+│   │   └── Catalog.cshtml.cs
 │   ├── SavedEvents/
 │   │   ├── Index.cshtml
 │   │   ├── Index.cshtml.cs
 │   │   ├── Save.cshtml
 │   │   └── Save.cshtml.cs
 │   └── Shared/
-├── Migrations/
 └── Program.cs
 
 CincyEvents.Tests/
+├── Infrastructure/
 ├── Services/
 └── Pages/
 ```
 
-`Events/Index` is a minimal, non-searching catalog page used to expose upcoming
-sample records and the Save action. `SavedEvents/Save` and `SavedEvents/Index`
-are authenticated pages; the index also handles removal. Register Microsoft's
-standard Identity UI with EF Core stores and expose its built-in Register,
-Login, and Logout pages; do not scaffold or customize those pages unless a
-feature requirement cannot be met by the defaults. Configure the authentication
-and authorization middleware in `Program.cs`, with authentication middleware
-before authorization middleware, then map Razor Pages so Identity UI routes are
-available. Use `CincyEvents/App_Data/cincy-events.db` as the local default and
-ensure its parent directory exists before opening the database. Do not add a
-generic repository layer, external identity provider, or separate API project
-for this feature. Account confirmation and email delivery are out of scope, so a
-newly registered user can sign in without a confirmation email.
+`Events/Index` remains the authenticated event/chat page from the current
+application. `Events/Catalog` is the minimal, non-searching listing used to
+expose upcoming events and the Save action. `SavedEvents/Save` and
+`SavedEvents/Index` require authentication; the index also handles removal.
+Keep Microsoft's standard Identity UI and the current `ApplicationUser`; do not
+replace existing models or customize Identity pages unless a feature
+requirement cannot be met by the defaults. Preserve the existing SQL Server
+configuration and authentication middleware. The initializer creates a fresh
+schema or applies the additive SQL Server changes transactionally; it must
+reject incomplete schemas without deleting data. Do not add a generic
+repository layer, external identity provider, or separate API project for this
+feature. Account confirmation and email delivery remain out of scope.
 
-**Structure Decision**: Extend the existing single `CincyEvents` web project,
-which currently contains only the default Razor Pages scaffold. Add one
-corresponding test project for isolated and end-to-end feature coverage. Keep
-the saved-event use case in a small application service rather than placing
-database rules in page handlers. The feature owns the minimum standard Identity
-registration, login, and logout setup so its authenticated flows can run without
-an external authentication foundation. Leave Identity UI pages in the standard
-framework UI unless a documented requirement cannot be met by the defaults.
+**Structure Decision**: Extend the existing `CincyEvents` web project without
+replacing current team functionality or data models. Keep the saved-event use
+case in a small application service rather than placing database rules in page
+handlers. Reuse the current standard Identity registration, login, and logout
+flows and current SQL Server data context. SQLite is test-only.
 
 ## Complexity Tracking
 

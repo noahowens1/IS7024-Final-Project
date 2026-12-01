@@ -12,7 +12,7 @@ public static class DevelopmentEventSeeder
         CancellationToken cancellationToken = default)
     {
         if (!environment.IsDevelopment()
-            || await dbContext.Events.AnyAsync(cancellationToken))
+            || await dbContext.Events.AnyAsync(eventItem => eventItem.IsSample, cancellationToken))
         {
             return;
         }
@@ -21,28 +21,28 @@ public static class DevelopmentEventSeeder
         dbContext.Events.AddRange(
             new Event
             {
-                Id = 1,
-                Title = "Sample Cincinnati Music Night",
+                ExternalId = "dev-sample-music-night",
+                Source = "Development sample catalog",
+                Name = "Sample Cincinnati Music Night",
                 Category = "Music",
-                StartAtUtc = now.AddDays(7),
+                StartsAt = now.AddDays(7),
                 EndAtUtc = now.AddDays(7).AddHours(2),
                 TimeZoneId = "Eastern Standard Time",
                 Venue = "Sample venue",
                 PriceMin = 15,
                 PriceMax = 25,
-                SourceName = "Development sample catalog",
                 IsSample = true
             },
             new Event
             {
-                Id = 2,
-                Title = "Sample Cincinnati Art Walk",
+                ExternalId = "dev-sample-art-walk",
+                Source = "Development sample catalog",
+                Name = "Sample Cincinnati Art Walk",
                 Category = "Arts",
-                StartAtUtc = now.AddDays(14),
+                StartsAt = now.AddDays(14),
                 EndAtUtc = now.AddDays(14).AddHours(3),
                 TimeZoneId = "Eastern Standard Time",
                 Venue = "Sample downtown location",
-                SourceName = "Development sample catalog",
                 IsSample = true
             });
 

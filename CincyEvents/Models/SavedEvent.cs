@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using System.ComponentModel.DataAnnotations;
 
 namespace CincyEvents.Models;
@@ -11,7 +10,7 @@ public sealed class SavedEvent
     public string UserId { get; set; } = string.Empty;
 
     [Required]
-    public IdentityUser User { get; set; } = null!;
+    public ApplicationUser User { get; set; } = null!;
 
     public int EventId { get; set; }
 

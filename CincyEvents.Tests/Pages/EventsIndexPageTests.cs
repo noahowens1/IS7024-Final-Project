@@ -18,16 +18,16 @@ public sealed class EventsIndexPageTests
         {
             dbContext.Events.Add(new Event
             {
-                Title = "Cincinnati local time test",
-                StartAtUtc = startAtUtc,
+                Name = "Cincinnati local time test",
+                StartsAt = startAtUtc,
                 TimeZoneId = "Eastern Standard Time",
-                SourceName = "Development sample catalog",
+                Source = "Development sample catalog",
                 IsSample = true
             });
             await dbContext.SaveChangesAsync();
         }
 
-        using var response = await client.GetAsync("/Events");
+        using var response = await client.GetAsync("/Events/Catalog");
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);

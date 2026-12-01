@@ -17,9 +17,9 @@ public sealed class SavedEventsDuplicateAndRemoveTests
         var otherUser = await TestIdentityUser.CreateAsync(dbContext);
         var @event = new Event
         {
-            Title = "Upcoming",
-            StartAtUtc = DateTime.UtcNow.AddDays(1),
-            SourceName = "Test"
+            Name = "Upcoming",
+            StartsAt = DateTime.UtcNow.AddDays(1),
+            Source = "Test"
         };
         dbContext.Events.Add(@event);
         await dbContext.SaveChangesAsync();
@@ -46,9 +46,9 @@ public sealed class SavedEventsDuplicateAndRemoveTests
         var secondUser = await TestIdentityUser.CreateAsync(dbContext);
         var @event = new Event
         {
-            Title = "Upcoming",
-            StartAtUtc = DateTime.UtcNow.AddDays(1),
-            SourceName = "Test"
+            Name = "Upcoming",
+            StartsAt = DateTime.UtcNow.AddDays(1),
+            Source = "Test"
         };
         dbContext.Events.Add(@event);
         await dbContext.SaveChangesAsync();

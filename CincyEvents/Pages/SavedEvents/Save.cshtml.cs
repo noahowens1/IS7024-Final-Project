@@ -30,6 +30,6 @@ public sealed class SaveModel(SavedEventsService savedEventsService) : PageModel
 
         return Url.IsLocalUrl(returnUrl)
             ? LocalRedirect(returnUrl!)
-            : RedirectToPage("/Events/Index");
+            : RedirectToPage("/Events/Catalog");
     }
 }

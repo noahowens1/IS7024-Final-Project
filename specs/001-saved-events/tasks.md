@@ -6,38 +6,37 @@
 `contracts/page-flows.md`, `quickstart.md`
 
 **Organization**: Tasks are dependency-ordered and grouped by user story after
-the shared application, database, and standard Identity foundation. The feature
-implements its own minimum registration, login, and logout flows using
-Microsoft ASP.NET Core Identity; no external authentication foundation is
-required.
+the shared SQL Server, application context, and standard Identity foundation.
+Saved Events reuses the current `ApplicationUser` and Identity UI and preserves
+the existing events/chat pages and other team features.
 
 ## Phase 1: Setup
 
 **Purpose**: Add only project dependencies and test infrastructure needed for
 Saved Events and standard Identity.
 
-- [X] T001 Add EF Core 8 SQLite, ASP.NET Core Identity EF Core/UI, and EF design package references to `CincyEvents/CincyEvents.csproj`.
+- [X] T001 Reuse EF Core 8 SQL Server and ASP.NET Core Identity packages already used by `CincyEvents/CincyEvents.csproj`; keep SQLite provider references test-only.
 - [X] T002 [P] Create `CincyEvents.Tests/CincyEvents.Tests.csproj` with xUnit, ASP.NET Core web-host testing, and EF Core SQLite test dependencies; add it to `CincyEvents/CincyEvents.sln`.
-- [X] T003 [P] Ignore `CincyEvents/App_Data/cincy-events.db` and its SQLite journal files in `.gitignore`.
+- [X] T003 [P] Keep runtime database files and secrets out of new commits; do not remove tracked database artifacts received from `main` without confirming their purpose.
 
 ## Phase 2: Foundational
 
-**Purpose**: Configure persisted Identity, SQLite, migrations, and shared
-entities used by all user stories.
+**Purpose**: Reuse persisted Identity and SQL Server, and configure shared
+entities and safe schema initialization for all user stories.
 
-- [X] T004 Create `CincyEvents/Models/Event.cs` and `CincyEvents/Models/SavedEvent.cs` with these `data-model.md` constraints verbatim: Event `Title` is "Required, non-empty"; `Category` is "Optional"; `StartAtUtc` is "Required; persisted consistently as UTC"; `EndAtUtc` is "Optional; if present, must not precede start"; `TimeZoneId` is "Optional only when the source has no zone"; `Venue` is "Optional if the source has no location"; `PriceMin` is "Optional; non-negative when present"; `PriceMax` is "Optional; non-negative and not less than minimum when both are present"; `TicketUrl` "Must be a safe absolute HTTP(S) URL when present"; `SourceName` is "Required for seeded sample records"; and `IsSample` is "True for development seed events; display an explicit sample-data label". SavedEvent `Id` is a "Primary key"; `UserId` is a "Required foreign key to Identity user; assigned from authenticated principal"; `EventId` is a "Required foreign key to Event"; and `SavedAtUtc` is a "Required UTC timestamp".
-- [X] T005 Configure `CincyEvents/Data/ApplicationDbContext.cs` to inherit from `IdentityDbContext<IdentityUser>` and expose event/saved-event sets; do not introduce a custom authentication user type without a feature need.
-- [X] T006 Register Microsoft's standard Identity UI and EF Core stores in `CincyEvents/Program.cs` using `AddDefaultIdentity<IdentityUser>()` and `AddEntityFrameworkStores<ApplicationDbContext>()`; set `RequireConfirmedAccount` to false because email delivery is out of scope, retain standard password validation and cookie protections, and do not add external providers or authentication bypasses.
+- [X] T004 Extend the existing Event model using canonical `Name`, `StartsAt`, and `Source` fields plus optional sample-catalog details; add `SavedEvent` with an Identity user FK, event FK, UTC save timestamp, and the constraints in `data-model.md`.
+- [X] T005 Extend the existing `ApplicationDbContext` based on `IdentityDbContext<ApplicationUser>`; preserve current event-participant, chat, and Identity entities while adding SavedEvents.
+- [X] T006 Reuse the standard Identity UI and EF Core stores for `ApplicationUser`; preserve the current cookie configuration and account flows without adding a separate authentication system.
 - [X] T007 Configure authentication and authorization middleware order in `CincyEvents/Program.cs`, placing `UseAuthentication()` before `UseAuthorization()` and mapping Razor Pages with the standard Identity UI routes enabled.
-- [X] T008 Configure the SQLite connection in `CincyEvents/appsettings.json` and `CincyEvents/Program.cs` to use `CincyEvents/App_Data/cincy-events.db` outside `wwwroot`; create `App_Data` when needed and keep the database, journal files, and secrets out of commits.
+- [X] T008 Preserve the existing SQL Server `DefaultConnection` in `appsettings.json` (LocalDB `CincyEvents` by default); do not add SQLite application configuration or expose credentials.
 - [X] T009 Configure event and saved-event relationships, required foreign keys, delete behavior, and a unique index on `(UserId, EventId)` in `CincyEvents/Data/ApplicationDbContext.cs`.
-- [X] T010 Create and apply the initial EF migration under `CincyEvents/Migrations/` for Identity, event, and saved-event tables.
+- [X] T010 Replace incompatible SQLite migration startup with `DatabaseInitializer`: create fresh SQL Server schemas and transactionally apply additive event/SavedEvents schema changes without deleting data.
 - [X] T011 Add deterministic sample-event seeding in `CincyEvents/Data/DevelopmentEventSeeder.cs`; run it only in Development and label every sample "Sample event - not live event information"; test that production startup does not seed samples in `CincyEvents.Tests/Data/DevelopmentEventSeederTests.cs`.
-- [X] T012 Add an isolated SQLite test-database fixture in `CincyEvents.Tests/Infrastructure/SqliteTestDatabase.cs`; verify the initial migration can be applied without touching the developer database.
+- [X] T012 Keep SQLite in isolated test fixtures using `EnsureCreatedAsync`; application schema initialization remains SQL Server-specific.
 
-**Checkpoint**: The application can create Identity accounts, sign in/out,
-persist Identity and feature data in SQLite, and provision clearly labeled
-development sample events.
+**Checkpoint**: The current Identity and SQL Server foundation remains intact,
+Saved Events schema is additive and safe, and development sample events are
+clearly labeled.
 
 ## Phase 3: User Story 1 - Save an Upcoming Event (Priority: P1)
 
@@ -56,9 +55,9 @@ persistent saved relationship for that account.
 ### Implementation for User Story 1
 
 - [X] T015 [US1] Implement upcoming-event validation, current-user association from the authenticated principal, and UTC save timestamp in `CincyEvents/Services/SavedEventsService.cs`; never accept owner ID from form input.
-- [X] T016 [US1] Add a minimal non-searching event listing with sample-data disclosure in `CincyEvents/Pages/Events/Index.cshtml` and `CincyEvents/Pages/Events/Index.cshtml.cs`.
+- [X] T016 [US1] Add the minimal non-searching catalog at `/Events/Catalog`, preserving `/Events` for the existing authenticated events/chat page.
 - [X] T017 [US1] Add the authenticated POST save handler with antiforgery validation and same-application return-path validation in `CincyEvents/Pages/SavedEvents/Save.cshtml.cs`; show "Event Saved." only after persistence succeeds.
-- [X] T018 [US1] Add accessible Save Event forms and status feedback to `CincyEvents/Pages/Events/Index.cshtml`; keep `CincyEvents/Pages/SavedEvents/Save.cshtml` as the focused save-guidance endpoint.
+- [X] T018 [US1] Add accessible Save Event forms and status feedback to `CincyEvents/Pages/Events/Catalog.cshtml`; keep `/Events` chat behavior unchanged.
 
 **Checkpoint**: A real Identity user can save one available upcoming event.
 
@@ -125,10 +124,24 @@ only the current user's selected saved relationship.
 **Purpose**: Validate the complete feature, account flows, security boundaries,
 documentation, and responsive/accessibility behavior before review.
 
-- [X] T035 [P] Verify validation messages, keyboard access, visible focus, and mobile-width layouts in `CincyEvents/Pages/Events/Index.cshtml`, `CincyEvents/Pages/SavedEvents/Save.cshtml`, `CincyEvents/Pages/SavedEvents/Index.cshtml`, and the default Identity UI enabled in `CincyEvents/Program.cs`.
-- [X] T036 Run all Identity, Saved Events, SQLite, and Razor Pages integration tests and resolve failures in `CincyEvents.Tests/CincyEvents.Tests.csproj`.
-- [X] T037 Run the application build and all tests; record exact commands and any unavailable checks in `specs/001-saved-events/quickstart.md`.
-- [X] T038 Update local database and standard Identity setup instructions after implementation in `specs/001-saved-events/quickstart.md`; confirm no database file, credentials, or live-event claims are committed.
+- [X] T035 [P] Verify validation messages, keyboard access, visible focus, and mobile-width layouts in `CincyEvents/Pages/Events/Catalog.cshtml`, `CincyEvents/Pages/SavedEvents/Save.cshtml`, `CincyEvents/Pages/SavedEvents/Index.cshtml`, and the default Identity UI enabled in `CincyEvents/Program.cs`.
+- [X] T036 Run Identity, Saved Events, SQLite-backed, and Razor Pages tests; run SQL Server LocalDB schema checks against uniquely named isolated catalogs when available.
+- [X] T037 Build the application and run all available tests; record exact commands and unavailable checks in `specs/001-saved-events/quickstart.md`.
+- [X] T038 Document SQL Server LocalDB setup, schema initialization, Identity flows, and test-only SQLite fixtures in `specs/001-saved-events/quickstart.md`.
+
+## Phase 8: Merge Compatibility and SQL Server Verification
+
+**Purpose**: Reconcile the original feature implementation with the current
+SQL Server application without losing existing data or functionality.
+
+- [X] T039 Preserve the current `ApplicationUser`, event/chat models, Identity setup, and SQL Server provider; remove the Saved Events SQLite application provider and migration sources.
+- [X] T040 Keep `/Events` as the existing authenticated chat page and move the Saved Events sample catalog and Save action to `/Events/Catalog`.
+- [X] T041 Add transactional, idempotent SQL Server initialization with schema validation, additive event/SavedEvents changes, and exact `(UserId, EventId)` unique-index verification.
+- [X] T042 Adapt Saved Events tests to current event fields and routes; retain SQLite only as an isolated test provider.
+- [X] T043 Verify fresh SQL Server schema creation, the unique SavedEvents index, and the catalog route using a uniquely named LocalDB catalog.
+- [X] T044 Verify an additive, repeatable upgrade using an isolated legacy-shaped schema; confirm account/password hash, event, and chat-message sentinels remain unchanged and duplicate saves are rejected.
+- [X] T045 Verify an incomplete-schema startup is rejected explicitly and all pre-existing rows remain intact.
+- [X] T046 Review the merge changes, documentation, and conflict paths; stage the appropriate content. Feature-scoped `git diff --check` is clean; inherited whitespace in `CincyEvents/ChatLog1.md` and `CincyEvents/spec.md` is retained as unrelated main content.
 
 ## Dependencies & Execution Order
 
@@ -136,10 +149,9 @@ documentation, and responsive/accessibility behavior before review.
 
 - **Setup (Phase 1)**: No dependencies; package, test-project, and ignore-file
   setup can be split across contributors.
-- **Foundational (Phase 2)**: Depends on Setup. Configure the Identity EF store
-  and Identity UI before applying the migration. The Identity user/context,
-  application context relationships, SQLite configuration, and migration must
-  be complete before user stories.
+- **Foundational (Phase 2)**: Depends on Setup. Reuse the current Identity EF
+  store and SQL Server context, then verify the additive initializer before
+  user stories.
 - **User Stories (Phases 3-6)**: Depend on the complete foundational phase.
   Stories are ordered by specification priority; they share the saved-event
   service and database.
@@ -147,7 +159,8 @@ documentation, and responsive/accessibility behavior before review.
 
 ### User Story Dependencies
 
-- **US1 (P1)**: Depends on the Identity sign-in flow, SQLite persistence, and
+- **US1 (P1)**: Depends on the current Identity sign-in flow, SQL Server
+  persistence, and
   sample event catalog from Phase 2.
 - **US2 (P1)**: Depends on standard Identity UI and middleware from Phase 2 and
   the save action from US1.
@@ -162,7 +175,7 @@ documentation, and responsive/accessibility behavior before review.
   edits to the project file.
 - In the foundational phase, model creation (T004), test-project setup (T002),
   and git-ignore changes (T003) touch separate files. Configure the Identity
-  user/context before migration work.
+  user/context before saved-event schema initialization.
 - Once the foundation is complete, service tests and page tests can be authored
   independently in separate files. T011's production-seeding test is in a
   separate test file and can be authored alongside the seeder.
@@ -185,14 +198,15 @@ Task: Add service-level listing cases in CincyEvents.Tests/Services/SavedEventsL
 ### MVP First
 
 The smallest demonstrable MVP is **US1 (save)** together with **US2
-(registration, login/logout, and login protection)**. Complete the Identity and
-SQLite foundation first, then save an event using a real account registered
+(registration, login/logout, and login protection)**. Reuse the existing
+Identity and SQL Server foundation, then save an event using a real account registered
 through Microsoft's standard Identity UI. Never represent a bypassed or
 hardcoded identity as a working authentication flow.
 
 ### Incremental Delivery
 
-1. Complete setup, Identity, and database foundations.
+1. Complete SQL Server schema initialization and preserve existing application
+   functionality.
 2. Deliver US1 and US2 together so registration and save behavior are
    demonstrable and secure.
 3. Add US3 to view personal saved-event details.
@@ -201,9 +215,11 @@ hardcoded identity as a working authentication flow.
 
 ### Debugging and Review Gate
 
-- Reproduce failures using an isolated SQLite database and generated real
-  Identity test accounts; never debug by adding a fixed user ID or bypass.
-- Check Identity cookie configuration, migration state, unique-constraint
+- Reproduce feature failures using isolated SQLite test databases and generated
+  real Identity accounts; use uniquely named LocalDB catalogs for
+  SQL Server-specific initialization checks. Never debug by adding a fixed user
+  ID or bypass.
+- Check Identity cookie configuration, schema validation, unique-constraint
   exceptions, event start-time UTC conversion, and authenticated principal
   ownership when relevant.
 - Run focused tests after each story, then run

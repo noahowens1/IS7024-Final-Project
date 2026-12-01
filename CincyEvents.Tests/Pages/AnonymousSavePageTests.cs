@@ -17,8 +17,8 @@ public sealed class AnonymousSavePageTests
 
         using var anonymousSave = await IdentityPageTestClient.PostFormAsync(
             client,
-            $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FEvents",
-            "/Events",
+            $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FEvents%2FCatalog",
+            "/Events/Catalog",
             new Dictionary<string, string>());
         Assert.Equal(HttpStatusCode.Redirect, anonymousSave.StatusCode);
         Assert.Contains("/Identity/Account/Login", anonymousSave.Headers.Location?.ToString());
@@ -39,8 +39,8 @@ public sealed class AnonymousSavePageTests
 
         using var retry = await IdentityPageTestClient.PostFormAsync(
             client,
-            $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FEvents",
-            "/Events",
+            $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FEvents%2FCatalog",
+            "/Events/Catalog",
             new Dictionary<string, string>());
         Assert.Equal(HttpStatusCode.Redirect, retry.StatusCode);
         await using var finalDbContext = factory.CreateDbContext();
@@ -61,11 +61,11 @@ public sealed class AnonymousSavePageTests
         using var response = await IdentityPageTestClient.PostFormAsync(
             client,
             $"/SavedEvents/Save?eventId={eventId}&returnUrl=https%3A%2F%2Fexample.org",
-            "/Events",
+            "/Events/Catalog",
             new Dictionary<string, string>());
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/Events", response.Headers.Location?.ToString());
+        Assert.Equal("/Events/Catalog", response.Headers.Location?.ToString());
     }
 
     private static async Task<int> AddUpcomingEventAsync(CincyEventsWebApplicationFactory factory)
@@ -73,9 +73,9 @@ public sealed class AnonymousSavePageTests
         await using var dbContext = factory.CreateDbContext();
         var @event = new Event
         {
-            Title = "Anonymous-save test event",
-            StartAtUtc = DateTime.UtcNow.AddDays(1),
-            SourceName = "Test fixture"
+            Name = "Anonymous-save test event",
+            StartsAt = DateTime.UtcNow.AddDays(1),
+            Source = "Test fixture"
         };
         dbContext.Events.Add(@event);
         await dbContext.SaveChangesAsync();

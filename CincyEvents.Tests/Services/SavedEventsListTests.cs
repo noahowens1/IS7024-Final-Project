@@ -16,12 +16,12 @@ public sealed class SavedEventsListTests
         var secondUser = await TestIdentityUser.CreateAsync(dbContext);
         var @event = new Event
         {
-            Title = "Price-free sample",
+            Name = "Price-free sample",
             Category = "Arts",
-            StartAtUtc = DateTime.UtcNow.AddDays(1),
+            StartsAt = DateTime.UtcNow.AddDays(1),
             TimeZoneId = "Eastern Standard Time",
             Venue = "Test venue",
-            SourceName = "Test",
+            Source = "Test",
             IsSample = true
         };
         dbContext.Events.Add(@event);
@@ -39,7 +39,7 @@ public sealed class SavedEventsListTests
         var secondUsersEvents = await service.ListAsync(TestIdentityUser.CreatePrincipal(secondUser));
 
         var savedEvent = Assert.Single(firstUsersEvents);
-        Assert.Equal(@event.Title, savedEvent.Title);
+        Assert.Equal(@event.Name, savedEvent.Title);
         Assert.Equal(@event.Category, savedEvent.Category);
         Assert.Equal(@event.Venue, savedEvent.Venue);
         Assert.Null(savedEvent.PriceMin);
