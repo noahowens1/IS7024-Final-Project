@@ -7,7 +7,9 @@ namespace CincyEvents.Pages.SavedEvents;
 
 [Authorize]
 [AutoValidateAntiforgeryToken]
-public sealed class SaveModel(SavedEventsService savedEventsService) : PageModel
+public sealed class SaveModel(
+    SavedEventsService savedEventsService,
+    IEventDiscoveryService eventDiscoveryService) : PageModel
 {
     [TempData]
     public string? StatusMessage { get; set; }
@@ -18,7 +20,46 @@ public sealed class SaveModel(SavedEventsService savedEventsService) : PageModel
         CancellationToken cancellationToken)
     {
         var result = await savedEventsService.SaveAsync(User, eventId, cancellationToken);
-        StatusMessage = result switch
+        StatusMessage = GetStatusMessage(result);
+
+        return RedirectToReturnUrl(returnUrl, "/Events/Catalog");
+    }
+
+    public async Task<IActionResult> OnPostExternalAsync(
+        string? source,
+        string? externalId,
+        string? returnUrl,
+        CancellationToken cancellationToken)
+    {
+        var externalEvent = string.IsNullOrWhiteSpace(source)
+            || string.IsNullOrWhiteSpace(externalId)
+                ? null
+                : (await eventDiscoveryService.GetEventsAsync())
+                    .FirstOrDefault(candidate =>
+                        string.Equals(candidate.Source, source, StringComparison.Ordinal)
+                        && string.Equals(candidate.ExternalId, externalId, StringComparison.Ordinal));
+
+        var result = externalEvent is null
+            ? SaveEventResult.EventNotFound
+            : await savedEventsService.SaveExternalAsync(
+                User,
+                externalEvent,
+                cancellationToken);
+        StatusMessage = GetStatusMessage(result);
+
+        return RedirectToReturnUrl(returnUrl, "/Discover/Index");
+    }
+
+    private IActionResult RedirectToReturnUrl(string? returnUrl, string fallbackPage)
+    {
+        return Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl!)
+            : RedirectToPage(fallbackPage);
+    }
+
+    private static string GetStatusMessage(SaveEventResult result)
+    {
+        return result switch
         {
             SaveEventResult.Saved => "Event Saved.",
             SaveEventResult.AlreadySaved => "This event is already saved.",
@@ -27,9 +68,5 @@ public sealed class SaveModel(SavedEventsService savedEventsService) : PageModel
             SaveEventResult.InvalidEventId => "A valid event is required.",
             _ => throw new InvalidOperationException($"Unexpected save result: {result}.")
         };
-
-        return Url.IsLocalUrl(returnUrl)
-            ? LocalRedirect(returnUrl!)
-            : RedirectToPage("/Events/Catalog");
     }
 }

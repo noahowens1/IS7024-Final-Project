@@ -1,4 +1,6 @@
 using CincyEvents.Data;
+using CincyEvents.Models;
+using CincyEvents.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +46,10 @@ public sealed class CincyEventsWebApplicationFactory : WebApplicationFactory<Pro
             }
 
             services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(ConnectionString));
+            services.RemoveAll<IEventDiscoveryService>();
+            services.AddSingleton<IEventDiscoveryService, TestEventDiscoveryService>();
+            services.RemoveAll<IWeatherForecastService>();
+            services.AddSingleton<IWeatherForecastService, TestWeatherForecastService>();
         });
     }
 
@@ -61,6 +67,49 @@ public sealed class CincyEventsWebApplicationFactory : WebApplicationFactory<Pro
         if (disposing && File.Exists(_databasePath))
         {
             File.Delete(_databasePath);
+        }
+    }
+
+    private sealed class TestEventDiscoveryService : IEventDiscoveryService
+    {
+        public TestEventDiscoveryService()
+        {
+        }
+
+        private readonly List<ExternalEvent> _events =
+        [
+            new()
+            {
+                Source = "Test Provider",
+                ExternalId = "test-live-event",
+                Name = "Live Cincinnati Event",
+                Description = "A provider-backed test event.",
+                StartsAt = DateTimeOffset.UtcNow.AddDays(10).ToOffset(TimeSpan.FromHours(-4)),
+                EndsAt = DateTimeOffset.UtcNow.AddDays(10).AddHours(2).ToOffset(TimeSpan.FromHours(-4)),
+                Location = "Test Music Hall",
+                Address = "123 Main Street, Cincinnati, OH",
+                Category = "music-concerts",
+                Price = 15m,
+                MaxPrice = 25m,
+                EventUrl = "https://tickets.example.com/live-event"
+            }
+        ];
+
+        public Task<List<ExternalEvent>> GetEventsAsync() => Task.FromResult(_events.ToList());
+    }
+
+    private sealed class TestWeatherForecastService : IWeatherForecastService
+    {
+        public TestWeatherForecastService()
+        {
+        }
+
+        public Task<IReadOnlyDictionary<DateOnly, WeatherForecast>> GetForecastAsync(
+            IEnumerable<ExternalEvent> events)
+        {
+            IReadOnlyDictionary<DateOnly, WeatherForecast> forecasts =
+                new Dictionary<DateOnly, WeatherForecast>();
+            return Task.FromResult(forecasts);
         }
     }
 }

@@ -10,8 +10,8 @@ namespace CincyEvents.Pages.Categories
 {
     public class DetailsModel : PageModel
     {
-        private readonly EventDiscoveryService _eventService;
-        private readonly CincinnatiWeatherService _weatherService;
+        private readonly IEventDiscoveryService _eventService;
+        private readonly IWeatherForecastService _weatherService;
         private readonly ApplicationDbContext _db;
 
         public EventCategory Category { get; private set; } = default!;
@@ -25,10 +25,12 @@ namespace CincyEvents.Pages.Categories
         public string? WeatherCondition { get; set; }
 
         public string? ErrorMessage { get; set; }
+        [TempData]
+        public string? StatusMessage { get; set; }
 
         public DetailsModel(
-            EventDiscoveryService eventService,
-            CincinnatiWeatherService weatherService,
+            IEventDiscoveryService eventService,
+            IWeatherForecastService weatherService,
             ApplicationDbContext db)
         {
             _eventService = eventService;

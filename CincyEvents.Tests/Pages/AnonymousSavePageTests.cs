@@ -9,6 +9,31 @@ namespace CincyEvents.Tests.Pages;
 public sealed class AnonymousSavePageTests
 {
     [Fact]
+    public async Task Anonymous_external_save_redirects_to_login()
+    {
+        using var factory = new CincyEventsWebApplicationFactory();
+        using var client = factory.CreateClient(new() { AllowAutoRedirect = false });
+
+        using var response = await IdentityPageTestClient.PostFormAsync(
+            client,
+            "/SavedEvents/Save?handler=External",
+            "/Discover",
+            new Dictionary<string, string>
+            {
+                ["source"] = "Test Provider",
+                ["externalId"] = "test-live-event",
+                ["returnUrl"] = "/Discover"
+            });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/Identity/Account/Login", response.Headers.Location?.ToString());
+
+        await using var dbContext = factory.CreateDbContext();
+        Assert.Empty(dbContext.Events);
+        Assert.Empty(dbContext.SavedEvents);
+    }
+
+    [Fact]
     public async Task Anonymous_save_redirects_to_login_without_replaying_after_registration()
     {
         using var factory = new CincyEventsWebApplicationFactory();

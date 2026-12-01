@@ -13,8 +13,11 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
-    options.SignIn.RequireConfirmedAccount = false)
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+{
+    options.SignIn.RequireConfirmedAccount = false;
+})
+.AddEntityFrameworkStores<ApplicationDbContext>();
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Events.OnRedirectToLogin = context =>
@@ -41,6 +44,7 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 });
+
 builder.Services.AddSignalR();
 builder.Services.AddRazorPages();
 builder.Services.AddHttpClient<EventDiscoveryService>();
@@ -49,6 +53,10 @@ builder.Services.AddHttpClient<CincinnatiWeatherService>(client =>
     client.BaseAddress = new Uri("https://api.open-meteo.com/");
     client.Timeout = TimeSpan.FromSeconds(10);
 });
+builder.Services.AddTransient<IEventDiscoveryService>(
+    services => services.GetRequiredService<EventDiscoveryService>());
+builder.Services.AddTransient<IWeatherForecastService>(
+    services => services.GetRequiredService<CincinnatiWeatherService>());
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<SavedEventsService>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -61,11 +69,9 @@ await using (var scope = app.Services.CreateAsyncScope())
     await DevelopmentEventSeeder.SeedAsync(dbContext, app.Environment);
 }
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 

@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace CincyEvents.Pages
 {
     public class IndexModel(
-        EventDiscoveryService eventService,
-        CincinnatiWeatherService weatherService,
+        IEventDiscoveryService eventService,
+        IWeatherForecastService weatherService,
         ApplicationDbContext db) : PageModel
     {
         public IList<ExternalEvent> UpcomingEvents { get; private set; } = [];
