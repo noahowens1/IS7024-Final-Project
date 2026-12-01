@@ -1,21 +1,24 @@
 using CincyEvents.Data;
 using CincyEvents.Hubs;
+using CincyEvents.Models;
 using CincyEvents.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using System.Net.Http.Json;
-using System.Text.Json.Serialization;
-using CincyEvents.Models;
-using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Identity
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
-    options.SignIn.RequireConfirmedAccount = false)
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+{
+    options.SignIn.RequireConfirmedAccount = false;
+})
+.AddEntityFrameworkStores<ApplicationDbContext>();
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Events.OnRedirectToLogin = context =>
@@ -42,6 +45,7 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 });
+
 builder.Services.AddSignalR();
 builder.Services.AddRazorPages();
 builder.Services.AddHttpClient<EventDiscoveryService>();
@@ -51,41 +55,27 @@ builder.Services.AddHttpClient<CincinnatiWeatherService>(client =>
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 builder.Services.AddMemoryCache();
+
 var app = builder.Build();
 
+// Create database if needed
 using (var scope = app.Services.CreateScope())
 {
-
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    if (db.Database.CanConnect())
+
+    try
     {
-        var hasEventsTable = db.Database.SqlQueryRaw<int>("""
-            SELECT COUNT(*) AS [Value]
-            FROM sys.tables
-            WHERE name = N'Events' AND schema_id = SCHEMA_ID(N'dbo')
-            """).Single() == 1;
-
-        var hasUsersTable = db.Database.SqlQueryRaw<int>("""
-            SELECT COUNT(*) AS [Value]
-            FROM sys.tables
-            WHERE name = N'AspNetUsers' AND schema_id = SCHEMA_ID(N'dbo')
-            """).Single() == 1;
-
-        if (app.Environment.IsDevelopment() && (!hasEventsTable || !hasUsersTable))
-            db.Database.EnsureDeleted();
+        db.Database.EnsureCreated();
     }
-
-    db.Database.EnsureCreated();
-
-    if (db.ChangeTracker.HasChanges())
-        db.SaveChanges();
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Database startup error: {ex.Message}");
+    }
 }
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
@@ -100,4 +90,4 @@ app.UseAuthorization();
 app.MapHub<ChatHub>("/hubs/chat");
 app.MapRazorPages();
 
-app.Run(); // Binding to http://localhost:5144
+app.Run();
