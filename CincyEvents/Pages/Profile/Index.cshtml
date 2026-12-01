@@ -4,26 +4,28 @@
     ViewData["Title"] = "Profile";
 }
 
-<h1>Profile</h1>
-<p>Your name will appear in event chat.</p>
-@if (Model.StatusMessage is not null)
-{
-    <div class="alert alert-success" role="status">@Model.StatusMessage</div>
-}
-<form method="post" class="col-md-6">
-    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-    <div class="mb-3">
-        <label asp-for="Input.FirstName" class="form-label"></label>
-        <input asp-for="Input.FirstName" class="form-control" autocomplete="given-name" />
-        <span asp-validation-for="Input.FirstName" class="text-danger"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="Input.LastName" class="form-label"></label>
-        <input asp-for="Input.LastName" class="form-control" autocomplete="family-name" />
-        <span asp-validation-for="Input.LastName" class="text-danger"></span>
-    </div>
-    <button type="submit" class="btn btn-primary">Save name</button>
-</form>
+<section class="account-panel" aria-labelledby="profile-heading">
+    <h1 id="profile-heading">Profile</h1>
+    <p>Your name will appear in event chat.</p>
+    @if (Model.StatusMessage is not null)
+    {
+        <div class="alert alert-success" role="status">@Model.StatusMessage</div>
+    }
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <div class="mb-3">
+            <label asp-for="Input.FirstName" class="form-label"></label>
+            <input asp-for="Input.FirstName" class="form-control" autocomplete="given-name" placeholder="First name" />
+            <span asp-validation-for="Input.FirstName" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Input.LastName" class="form-label"></label>
+            <input asp-for="Input.LastName" class="form-control" autocomplete="family-name" placeholder="Last name" />
+            <span asp-validation-for="Input.LastName" class="text-danger"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Save name</button>
+    </form>
+</section>
 
 @section Scripts {
     <partial name="/Pages/Shared/_ValidationScriptsPartial.cshtml" />
