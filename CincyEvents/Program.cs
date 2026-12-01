@@ -115,8 +115,16 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+
 app.MapHub<ChatHub>("/hubs/chat");
 app.MapRazorPages();
+
+// Public JSON event feed
+app.MapGet("/api/events", async (EventDiscoveryService service) =>
+{
+var events = await service.GetEventsAsync();
+return Results.Ok(events);
+}).AllowAnonymous();
 
 app.Run();
 
