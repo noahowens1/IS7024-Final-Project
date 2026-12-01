@@ -41,7 +41,7 @@ else
                         </p>
                         <p class="card-text">@FormatPrice(savedEvent)</p>
                         <form method="post" asp-page-handler="Remove" asp-route-savedEventId="@savedEvent.SavedEventId">
-                            <button type="submit" class="btn btn-outline-danger">Remove @savedEvent.Title</button>
+                            <button type="submit" class="btn btn-outline-primary w-100">Remove @savedEvent.Title</button>
                         </form>
                     </div>
                 </article>
