@@ -44,9 +44,9 @@ public sealed class SavedEventsOwnershipPageTests
             eventId = @event.Id;
         }
 
-        var firstToken = await IdentityPageTestClient.GetAntiforgeryTokenAsync(firstClient, "/Events/Catalog");
-        var secondToken = await IdentityPageTestClient.GetAntiforgeryTokenAsync(secondClient, "/Events/Catalog");
-        var savePath = $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FEvents%2FCatalog";
+        var firstToken = await IdentityPageTestClient.GetAntiforgeryTokenAsync(firstClient, "/Discover");
+        var secondToken = await IdentityPageTestClient.GetAntiforgeryTokenAsync(secondClient, "/Discover");
+        var savePath = $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FDiscover";
         var concurrentSaves = await Task.WhenAll(
             firstClient.PostAsync(savePath, FormWithToken(firstToken)),
             secondClient.PostAsync(savePath, FormWithToken(secondToken)));
@@ -56,8 +56,8 @@ public sealed class SavedEventsOwnershipPageTests
         Assert.All(concurrentSaves, response => Assert.Equal(HttpStatusCode.Redirect, response.StatusCode));
         Assert.DoesNotContain("/Identity/Account/Login", firstSave.Headers.Location?.ToString());
         Assert.DoesNotContain("/Identity/Account/Login", secondSave.Headers.Location?.ToString());
-        using var firstStatus = await firstClient.GetAsync("/Events/Catalog");
-        using var secondStatus = await secondClient.GetAsync("/Events/Catalog");
+        using var firstStatus = await firstClient.GetAsync("/Discover");
+        using var secondStatus = await secondClient.GetAsync("/Discover");
         var firstHtml = await firstStatus.Content.ReadAsStringAsync();
         var secondHtml = await secondStatus.Content.ReadAsStringAsync();
         Assert.True(
@@ -104,7 +104,7 @@ public sealed class SavedEventsOwnershipPageTests
         using (var save = await IdentityPageTestClient.PostFormAsync(
             firstClient,
             $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FSavedEvents",
-            "/Events/Catalog",
+            "/Discover",
             new Dictionary<string, string>()))
         {
             Assert.Equal(HttpStatusCode.Redirect, save.StatusCode);
@@ -169,24 +169,24 @@ public sealed class SavedEventsOwnershipPageTests
         }
 
         using var missingSaveToken = await client.PostAsync(
-            $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FEvents%2FCatalog",
+            $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FDiscover",
             new FormUrlEncodedContent(new Dictionary<string, string>()));
         Assert.Equal(HttpStatusCode.BadRequest, missingSaveToken.StatusCode);
 
         using var firstSave = await IdentityPageTestClient.PostFormAsync(
             client,
-            $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FEvents%2FCatalog",
-            "/Events/Catalog",
+            $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FDiscover",
+            "/Discover",
             new Dictionary<string, string>());
         using var duplicateSave = await IdentityPageTestClient.PostFormAsync(
             client,
-            $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FEvents%2FCatalog",
-            "/Events/Catalog",
+            $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FDiscover",
+            "/Discover",
             new Dictionary<string, string>());
         Assert.Equal(HttpStatusCode.Redirect, firstSave.StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, duplicateSave.StatusCode);
 
-        using var resultPage = await client.GetAsync("/Events/Catalog");
+        using var resultPage = await client.GetAsync("/Discover");
         Assert.Contains("already saved", await resultPage.Content.ReadAsStringAsync());
         await using var savedDbContext = factory.CreateDbContext();
         var savedEvent = await savedDbContext.SavedEvents.SingleAsync();
