@@ -26,7 +26,10 @@ if (seedDemoUsers)
 }
 
 // Add services to the container.
-builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(
+    string.IsNullOrWhiteSpace(connectionString)
+        ? throw new InvalidOperationException("The DefaultConnection connection string is not configured.")
+        : connectionString));
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     options.SignIn.RequireConfirmedAccount = false)
     .AddEntityFrameworkStores<ApplicationDbContext>();
@@ -69,44 +72,8 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    if (!db.Database.CanConnect())
-    {
-        throw new InvalidOperationException(
-            "The CincyEvents database could not be reached. The application will not create a new empty database automatically.");
-    }
-
-    if (db.Database.IsSqlServer())
-    {
-        db.Database.ExecuteSqlRaw("""
-            IF COL_LENGTH('dbo.AspNetUsers', 'FirstName') IS NULL
-                ALTER TABLE [dbo].[AspNetUsers] ADD [FirstName] nvarchar(100) NULL;
-            IF COL_LENGTH('dbo.AspNetUsers', 'LastName') IS NULL
-                ALTER TABLE [dbo].[AspNetUsers] ADD [LastName] nvarchar(100) NULL;
-            """);
-
-        db.Database.ExecuteSqlRaw("""
-            IF COL_LENGTH('dbo.Events', 'ExternalId') IS NULL
-                ALTER TABLE [dbo].[Events] ADD [ExternalId] nvarchar(450) NULL;
-            """);
-
-        db.Database.ExecuteSqlRaw("""
-            IF COL_LENGTH('dbo.Events', 'Source') IS NULL
-                ALTER TABLE [dbo].[Events] ADD [Source] nvarchar(450) NULL;
-            """);
-
-        db.Database.ExecuteSqlRaw("""
-            IF NOT EXISTS (
-                SELECT 1
-                FROM sys.indexes
-                WHERE name = N'IX_Events_Source_ExternalId'
-                    AND object_id = OBJECT_ID(N'[dbo].[Events]'))
-                CREATE UNIQUE INDEX [IX_Events_Source_ExternalId]
-                    ON [dbo].[Events] ([Source], [ExternalId])
-                    WHERE [Source] IS NOT NULL AND [ExternalId] IS NOT NULL;
-            """);
-    }
+    await DatabaseInitializer.InitializeAsync(db);
 
     if (seedDemoUsers)
     {

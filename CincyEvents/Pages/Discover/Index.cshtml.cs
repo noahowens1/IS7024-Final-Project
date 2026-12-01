@@ -13,11 +13,14 @@ namespace CincyEvents.Pages.Discover
     public class IndexModel : PageModel
     {
         private readonly EventDiscoveryService _eventService;
+        private readonly CincinnatiWeatherService _weatherService;
         private readonly ApplicationDbContext _db;
         private readonly IHubContext<ChatHub> _chatHub;
         private const decimal MemorialHallServiceCharge = 4m;
 
         public List<ExternalEvent> Events { get; set; } = new();
+        public IReadOnlyDictionary<DateOnly, WeatherForecast> WeatherForecasts { get; private set; }
+            = new Dictionary<DateOnly, WeatherForecast>();
         public HashSet<string> ConnectedEventKeys { get; private set; } = [];
         public Dictionary<string, int> ConnectedEventIds { get; private set; } = [];
         [TempData]
@@ -36,13 +39,17 @@ namespace CincyEvents.Pages.Discover
         public decimal? MaxBudget { get; set; }
         [BindProperty(SupportsGet = true)]
         public bool FreeOnly { get; set; }
+        [BindProperty(SupportsGet = true)]
+        public string? WeatherCondition { get; set; }
 
         public IndexModel(
             EventDiscoveryService eventService,
+            CincinnatiWeatherService weatherService,
             ApplicationDbContext db,
             IHubContext<ChatHub> chatHub)
         {
             _eventService = eventService;
+            _weatherService = weatherService;
             _db = db;
             _chatHub = chatHub;
         }
@@ -95,6 +102,15 @@ namespace CincyEvents.Pages.Discover
                 }
                 if (FreeOnly)
                     Events = Events.Where(e => e.Price == 0 && (!e.MaxPrice.HasValue || e.MaxPrice.Value == 0)).ToList();
+
+                WeatherForecasts = await _weatherService.GetForecastAsync(Events);
+
+                if (!string.IsNullOrWhiteSpace(WeatherCondition))
+                {
+                    Events = Events
+                        .Where(item => MatchesWeather(item, WeatherCondition))
+                        .ToList();
+                }
             }
             catch (Exception)
             {
@@ -102,7 +118,6 @@ namespace CincyEvents.Pages.Discover
             }
         }
 
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> OnPostConnectAsync(string source, string externalId)
         {
             if (User.Identity?.IsAuthenticated != true)
@@ -150,7 +165,6 @@ namespace CincyEvents.Pages.Discover
             return RedirectToPage("/Chat/Index", new { eventId = eventItem.Id });
         }
 
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> OnPostDisconnectAsync(int eventId)
         {
             if (User.Identity?.IsAuthenticated != true)
@@ -173,6 +187,15 @@ namespace CincyEvents.Pages.Discover
         }
 
         public string EventKey(string source, string externalId) => $"{source}\u001f{externalId}";
+
+        public WeatherForecast? GetWeather(ExternalEvent eventItem)
+        {
+            var eventDate = DateOnly.FromDateTime(eventItem.StartsAt.Date);
+
+            return WeatherForecasts.TryGetValue(eventDate, out var forecast)
+                ? forecast
+                : null;
+        }
 
         private async Task LoadConnectedEventsAsync()
         {
@@ -199,6 +222,23 @@ namespace CincyEvents.Pages.Discover
             if (string.Equals(item.Source, "Memorial Hall", StringComparison.OrdinalIgnoreCase) && totalPrice > 0)
                 totalPrice += MemorialHallServiceCharge;
             return totalPrice;
+        }
+
+        private bool MatchesWeather(ExternalEvent item, string condition)
+        {
+            var weather = GetWeather(item);
+            if (weather?.WeatherCode is not int code)
+                return false;
+
+            return condition.ToLowerInvariant() switch
+            {
+                "clear" => code == 0,
+                "cloudy" => code is 1 or 2 or 3 or 45 or 48,
+                "rain" => code is 51 or 53 or 55 or 56 or 57 or 61 or 63 or 65 or 66 or 67 or 80 or 81 or 82,
+                "snow" => code is 71 or 73 or 75 or 77 or 85 or 86,
+                "storms" => code is 95 or 96 or 99,
+                _ => true
+            };
         }
     }
 }

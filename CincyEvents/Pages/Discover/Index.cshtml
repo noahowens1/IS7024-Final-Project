@@ -61,6 +61,20 @@
         </div>
 
         <div class="col-md-3">
+            <label asp-for="WeatherCondition" class="form-label">
+                Weather
+            </label>
+            <select asp-for="WeatherCondition" class="form-select">
+                <option value="">All weather</option>
+                <option value="clear">Clear</option>
+                <option value="cloudy">Cloudy or foggy</option>
+                <option value="rain">Rain</option>
+                <option value="snow">Snow</option>
+                <option value="storms">Storms</option>
+            </select>
+        </div>
+
+        <div class="col-md-3">
             <label asp-for="MaxBudget" class="form-label">
                 Maximum Budget ($)
             </label>
@@ -177,6 +191,34 @@ else
                             <strong>Date:</strong>
                             @item.StartsAt.ToString("MMM dd, yyyy - h:mm tt")
                         </p>
+
+                        @{
+                            var weather = Model.GetWeather(item);
+                        }
+
+                        @if (weather is not null)
+                        {
+                            <div class="alert alert-info py-2 mb-2">
+                                <strong>Cincinnati weather:</strong>
+                                @weather.Description
+                                <br />
+                                @if (weather.MinimumTemperature.HasValue
+                                    && weather.MaximumTemperature.HasValue)
+                                {
+                                    <span>
+                                        @weather.MinimumTemperature.Value.ToString("0")°F -
+                                        @weather.MaximumTemperature.Value.ToString("0")°F
+                                    </span>
+                                    <br />
+                                }
+                                @if (weather.PrecipitationProbability.HasValue)
+                                {
+                                    <span>
+                                        Rain chance: @weather.PrecipitationProbability.Value%
+                                    </span>
+                                }
+                            </div>
+                        }
 
                         <p class="mb-2">
                             <strong>Location:</strong>
