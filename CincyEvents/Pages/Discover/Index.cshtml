@@ -298,16 +298,19 @@ else
                             </p>
 
                             <div class="d-grid gap-2">
-                            <form method="post"
-                                  asp-page="/SavedEvents/Save"
-                                  asp-page-handler="External">
-                                <input type="hidden" name="source" value="@item.Source" />
-                                <input type="hidden" name="externalId" value="@item.ExternalId" />
-                                <input type="hidden" name="returnUrl" value="@(Request.Path + Request.QueryString)" />
-                                <button type="submit" class="btn btn-success w-100">
-                                    Save Event
-                                </button>
-                            </form>
+                                @if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    <form method="post"
+                                          asp-page="/SavedEvents/Save"
+                                          asp-page-handler="External">
+                                        <input type="hidden" name="source" value="@item.Source" />
+                                        <input type="hidden" name="externalId" value="@item.ExternalId" />
+                                        <input type="hidden" name="returnUrl" value="@(Request.Path + Request.QueryString)" />
+                                        <button type="submit" class="btn btn-primary w-100">
+                                            Save Event
+                                        </button>
+                                    </form>
+                                }
 
                             @if (Model.ConnectedEventKeys.Contains(
                                 Model.EventKey(item.Source, item.ExternalId)))
