@@ -43,7 +43,9 @@ public static partial class IdentityPageTestClient
     public static async Task<HttpResponseMessage> RegisterAsync(
         HttpClient client,
         string email,
-        string password = "Student1!")
+        string password = "Student1!",
+        string firstName = "Test",
+        string lastName = "User")
     {
         return await PostFormAsync(
             client,
@@ -51,6 +53,8 @@ public static partial class IdentityPageTestClient
             "/Identity/Account/Register",
             new Dictionary<string, string>
             {
+                ["Input.FirstName"] = firstName,
+                ["Input.LastName"] = lastName,
                 ["Input.Email"] = email,
                 ["Input.Password"] = password,
                 ["Input.ConfirmPassword"] = password

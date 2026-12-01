@@ -8,10 +8,33 @@ using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("The DefaultConnection connection string is not configured.");
+var seedDemoUsers = builder.Configuration.GetValue<bool>("DemoUsers:Seed");
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+string? demoPassword = null;
 
-builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+if (seedDemoUsers)
+{
+    if (!builder.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Demo user seeding requires the Development environment.");
+    }
+
+    connectionString = builder.Configuration["DemoUsers:ConnectionString"];
+    demoPassword = builder.Configuration["DemoUsers:Password"];
+    if (string.IsNullOrWhiteSpace(connectionString) || string.IsNullOrWhiteSpace(demoPassword))
+    {
+        throw new InvalidOperationException(
+            "Set DemoUsers__ConnectionString and DemoUsers__Password before seeding.");
+    }
+}
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("The DefaultConnection connection string is not configured.");
+}
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(connectionString));
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 {
     options.SignIn.RequireConfirmedAccount = false;
@@ -67,6 +90,15 @@ await using (var scope = app.Services.CreateAsyncScope())
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     await DatabaseInitializer.InitializeAsync(dbContext);
     await DevelopmentEventSeeder.SeedAsync(dbContext, app.Environment);
+
+    if (seedDemoUsers)
+    {
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        await DemoUserSeeder.SeedAsync(userManager, demoPassword!);
+        app.Logger.LogInformation(
+            "Demo users are ready in the configured development database.");
+        return;
+    }
 }
 
 if (!app.Environment.IsDevelopment())

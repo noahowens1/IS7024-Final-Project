@@ -225,3 +225,33 @@ Ticketmaster provides a RESTful API containing information about upcoming concer
 ## Team Composition
 - **Team Member:** Taylor Johnson, Noah Owens, Hayden Phan, Angel Paz
 - **Meeting Time:** Mondays 2PM-4PM (In person/Teams)
+
+## Chat profiles and demo accounts
+
+New accounts provide a first and last name during registration. Signed-in users
+can update those names from **Profile**; event chat history, live messages, and
+participant lists use the saved full name.
+
+On startup, the application safely adds missing profile and event columns to
+existing SQL Server databases in a transaction. The upgrade preserves existing
+accounts, events, and messages. It stops with an explicit schema error if the
+database is missing required tables or columns rather than deleting data.
+
+### Seed presentation accounts locally
+
+Use an isolated development SQL Server database. From PowerShell, provide a
+connection string and password through environment variables; do not commit
+either value:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+$env:DemoUsers__Seed = "true"
+$env:DemoUsers__ConnectionString = "<isolated development database connection string>"
+$env:DemoUsers__Password = "<local password meeting Identity rules>"
+dotnet run --no-launch-profile --project CincyEvents/CincyEvents.csproj
+```
+
+The one-time command creates `jordan@example.test` (Jordan Smith) and
+`casey@example.test` (Casey Rivera), then exits. It skips existing accounts
+without changing their names or passwords. The seeder is restricted to the
+Development environment and uses only the explicitly configured database.

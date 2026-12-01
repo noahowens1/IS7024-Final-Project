@@ -10,9 +10,13 @@ public static class DatabaseInitializer
         "Id",
         "Name",
         "Description",
-        "StartsAt",
-        "Source",
-        "ExternalId"
+        "StartsAt"
+    ];
+
+    private static readonly string[] AddedUserColumns =
+    [
+        "FirstName",
+        "LastName"
     ];
 
     private static readonly string[] SavedEventColumns =
@@ -25,6 +29,8 @@ public static class DatabaseInitializer
 
     private static readonly string[] AddedEventColumns =
     [
+        "Source",
+        "ExternalId",
         "Category",
         "EndAtUtc",
         "TimeZoneId",
@@ -58,6 +64,14 @@ public static class DatabaseInitializer
 
         await dbContext.Database.ExecuteSqlRawAsync(
             """
+            IF COL_LENGTH(N'dbo.AspNetUsers', N'FirstName') IS NULL
+                ALTER TABLE [dbo].[AspNetUsers] ADD [FirstName] nvarchar(100) NULL;
+            IF COL_LENGTH(N'dbo.AspNetUsers', N'LastName') IS NULL
+                ALTER TABLE [dbo].[AspNetUsers] ADD [LastName] nvarchar(100) NULL;
+            IF COL_LENGTH(N'dbo.Events', N'Source') IS NULL
+                ALTER TABLE [dbo].[Events] ADD [Source] nvarchar(450) NULL;
+            IF COL_LENGTH(N'dbo.Events', N'ExternalId') IS NULL
+                ALTER TABLE [dbo].[Events] ADD [ExternalId] nvarchar(450) NULL;
             IF COL_LENGTH(N'dbo.Events', N'Category') IS NULL
                 ALTER TABLE [dbo].[Events] ADD [Category] nvarchar(100) NULL;
             IF COL_LENGTH(N'dbo.Events', N'EndAtUtc') IS NULL
@@ -75,6 +89,18 @@ public static class DatabaseInitializer
             IF COL_LENGTH(N'dbo.Events', N'IsSample') IS NULL
                 ALTER TABLE [dbo].[Events] ADD [IsSample] bit NOT NULL
                     CONSTRAINT [DF_Events_IsSample] DEFAULT ((0)) WITH VALUES;
+            """,
+            cancellationToken);
+
+        await dbContext.Database.ExecuteSqlRawAsync(
+            """
+            IF NOT EXISTS (
+                SELECT 1 FROM sys.indexes
+                WHERE object_id = OBJECT_ID(N'[dbo].[Events]')
+                    AND name = N'IX_Events_Source_ExternalId')
+                CREATE UNIQUE INDEX [IX_Events_Source_ExternalId]
+                    ON [dbo].[Events] ([Source], [ExternalId])
+                    WHERE [Source] IS NOT NULL AND [ExternalId] IS NOT NULL;
             """,
             cancellationToken);
 
@@ -154,6 +180,7 @@ public static class DatabaseInitializer
 
         await ValidateSchemaAsync(dbContext, allowAdditiveColumns: false, cancellationToken);
         await ValidateModelSchemaAsync(dbContext, cancellationToken);
+        await ValidateEventUniqueIndexAsync(dbContext, cancellationToken);
         await ValidateSavedEventUniqueIndexAsync(dbContext, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
@@ -218,8 +245,14 @@ public static class DatabaseInitializer
         var eventColumns = await GetColumnsAsync(dbContext, "Events", "dbo", cancellationToken);
         var savedEventColumns = await GetColumnsAsync(dbContext, "SavedEvents", "dbo", cancellationToken);
         var missingColumns = new List<string>();
+        var requiredUserColumns = new List<string> { "Id" };
 
-        AddMissingColumns(missingColumns, "AspNetUsers", ["Id"], userColumns);
+        if (!allowAdditiveColumns)
+        {
+            requiredUserColumns.AddRange(AddedUserColumns);
+        }
+
+        AddMissingColumns(missingColumns, "AspNetUsers", requiredUserColumns, userColumns);
         AddMissingColumns(
             missingColumns,
             "Events",
@@ -326,6 +359,60 @@ public static class DatabaseInitializer
         {
             throw new InvalidOperationException(
                 "The SavedEvents user/event uniqueness constraint could not be verified.");
+        }
+    }
+
+    private static async Task ValidateEventUniqueIndexAsync(
+        ApplicationDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        var isUnique = await dbContext.Database.SqlQueryRaw<int>(
+                """
+                SELECT CASE WHEN EXISTS (
+                    SELECT 1
+                    FROM sys.indexes
+                    WHERE object_id = OBJECT_ID(N'[dbo].[Events]')
+                        AND name = N'IX_Events_Source_ExternalId'
+                        AND is_unique = 1
+                        AND filter_definition LIKE N'%Source%IS NOT NULL%'
+                        AND filter_definition LIKE N'%ExternalId%IS NOT NULL%'
+                        AND (
+                            SELECT COUNT(*)
+                            FROM sys.index_columns AS indexed_columns
+                            WHERE indexed_columns.object_id = sys.indexes.object_id
+                                AND indexed_columns.index_id = sys.indexes.index_id
+                                AND indexed_columns.is_included_column = 0
+                        ) = 2
+                        AND EXISTS (
+                            SELECT 1
+                            FROM sys.index_columns AS indexed_columns
+                            INNER JOIN sys.columns AS indexed_column
+                                ON indexed_column.object_id = indexed_columns.object_id
+                                AND indexed_column.column_id = indexed_columns.column_id
+                            WHERE indexed_columns.object_id = sys.indexes.object_id
+                                AND indexed_columns.index_id = sys.indexes.index_id
+                                AND indexed_columns.key_ordinal = 1
+                                AND indexed_column.name = N'Source'
+                        )
+                        AND EXISTS (
+                            SELECT 1
+                            FROM sys.index_columns AS indexed_columns
+                            INNER JOIN sys.columns AS indexed_column
+                                ON indexed_column.object_id = indexed_columns.object_id
+                                AND indexed_column.column_id = indexed_columns.column_id
+                            WHERE indexed_columns.object_id = sys.indexes.object_id
+                                AND indexed_columns.index_id = sys.indexes.index_id
+                                AND indexed_columns.key_ordinal = 2
+                                AND indexed_column.name = N'ExternalId'
+                        )
+                ) THEN 1 ELSE 0 END AS [Value]
+                """)
+            .SingleAsync(cancellationToken);
+
+        if (isUnique != 1)
+        {
+            throw new InvalidOperationException(
+                "The Events source/external ID uniqueness constraint could not be verified.");
         }
     }
 

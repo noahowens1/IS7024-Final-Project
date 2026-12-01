@@ -1,6 +1,5 @@
 @page
 @model CincyEvents.Pages.Chat.IndexModel
-@using System.Text.Json
 @{
     ViewData["Title"] = $"Chat - {Model.Event.Name}";
     var recipientId = ViewData["RecipientId"] as string;
@@ -28,7 +27,7 @@
 <div id="messages" class="border rounded p-3 mb-3" style="min-height: 260px; max-height: 420px; overflow-y: auto;">
     @foreach (var message in Model.Messages)
     {
-        <p><strong>@(message.Sender.DisplayName ?? message.Sender.Email):</strong> @message.Content <small class="chat-timestamp">(@message.SentAt.ToLocalTime().ToShortTimeString())</small></p>
+        <p><strong>@message.Sender.ChatName:</strong> @message.Content <small class="chat-timestamp">(@message.SentAt.ToLocalTime().ToShortTimeString())</small></p>
     }
 </div>
 <form id="messageForm" onsubmit="return false;">
@@ -43,7 +42,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.0/dist/browser/signalr.min.js"></script>
     <script>
         const eventId = @Model.Event.Id;
-        const currentUserId = @Html.Raw(JsonSerializer.Serialize(Model.CurrentUserId));
         const messages = document.getElementById('messages');
         const input = document.getElementById('messageInput');
         const chatError = document.getElementById('chatError');
@@ -64,10 +62,10 @@
                 window.location.href = '/Discover';
             });
 
-            connection.on('ReceiveMessage', (senderId, senderName, content, sentAt) => {
+            connection.on('ReceiveMessage', (_senderId, senderName, content) => {
             const item = document.createElement('p');
             const sender = document.createElement('strong');
-            sender.textContent = `${senderId === currentUserId ? 'You' : senderName}: `;
+            sender.textContent = `${senderName}: `;
             item.append(sender, document.createTextNode(content));
             messages.appendChild(item);
             messages.scrollTop = messages.scrollHeight;
