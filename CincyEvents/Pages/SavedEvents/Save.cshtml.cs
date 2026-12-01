@@ -21,8 +21,8 @@ public sealed class SaveModel(
     {
         var result = await savedEventsService.SaveAsync(User, eventId, cancellationToken);
         StatusMessage = GetStatusMessage(result);
-
-        return RedirectToReturnUrl(returnUrl, "/Events/Catalog");
+       
+        return RedirectToReturnUrl(returnUrl, "/Discover/Index");
     }
 
     public async Task<IActionResult> OnPostExternalAsync(

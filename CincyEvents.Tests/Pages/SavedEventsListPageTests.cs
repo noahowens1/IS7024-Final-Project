@@ -38,7 +38,7 @@ public sealed class SavedEventsListPageTests
         using var save = await IdentityPageTestClient.PostFormAsync(
             client,
             $"/SavedEvents/Save?eventId={eventId}&returnUrl=%2FSavedEvents",
-            "/Events/Catalog",
+             "/Discover",
             new Dictionary<string, string>());
         Assert.Equal(HttpStatusCode.Redirect, save.StatusCode);
 
