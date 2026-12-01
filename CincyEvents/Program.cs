@@ -8,6 +8,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddHttpClient<MushroomService>();
 var seedDemoUsers = builder.Configuration.GetValue<bool>("DemoUsers:Seed");
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 string? demoPassword = null;

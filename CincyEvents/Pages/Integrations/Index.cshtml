@@ -1,0 +1,93 @@
+﻿@page
+@model CincyEvents.Pages.Integrations.IndexModel
+
+@{
+    ViewData["Title"] = "Mushroom Directory";
+}
+
+<div class="container py-4">
+    <h1>Mushroom Directory</h1>
+
+    <p class="text-white">
+        Explore mushroom data provided by a fellow student
+        group's application through their public JSON API.
+    </p>
+
+    <form method="get" class="mb-4">
+        <label asp-for="Search" class="form-label"
+               style="color: white;">
+            Search mushrooms
+        </label>
+
+        <div class="input-group">
+            <input asp-for="Search"
+                   class="form-control"
+                   placeholder="Enter common or scientific name" />
+
+            <button type="submit" class="btn btn-primary">
+                Search
+            </button>
+
+            <a asp-page="./Index"
+               class="btn btn-outline-light">
+                Clear
+            </a>
+        </div>
+    </form>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-warning" role="alert">
+            @Model.ErrorMessage
+        </div>
+    }
+    else if (Model.Mushrooms.Count == 0)
+    {
+        <p>No mushrooms found.</p>
+    }
+    else
+    {
+        <p>@Model.Mushrooms.Count mushrooms found.</p>
+
+        <div class="table-responsive">
+            <table class="table table-bordered text-white">
+                <thead>
+                    <tr>
+                        <th scope="col">Common Name</th>
+                        <th scope="col">Scientific Name</th>
+                        <th scope="col">Regions</th>
+                        <th scope="col">Seasons</th>
+                        <th scope="col">Habitat</th>
+                        <th scope="col">Color</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var mushroom in Model.Mushrooms)
+                    {
+                        <tr>
+                            <td>@mushroom.CommonName</td>
+                            <td><em>@mushroom.ScientificName</em></td>
+                            <td>@mushroom.Regions</td>
+                            <td>@mushroom.Seasons</td>
+                            <td>@mushroom.Habitat</td>
+                            <td>@mushroom.Color</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <p class="small" style="color: white;">
+        For educational purposes only. Do not use this
+        directory to determine mushroom edibility.
+    </p>
+
+    <p class="small">
+        Data source:
+        <a href="https://mushroom-epgbd5dwb4b0ahfv.westus3-01.azurewebsites.net/api/mushrooms">
+            Student Group Mushroom API
+        </a>
+    </p>
+</div>
